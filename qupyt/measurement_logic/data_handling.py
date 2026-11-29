@@ -131,7 +131,8 @@ class Data(ConfigurationMixin):
         logging.info(
             f"Created data array of shape {data_array_dim}".ljust(65, ".") + "[done]"
         )
-        self.data = np.zeros(data_array_dim, dtype=getattr(self, "data_type", float))
+        # accumulate data in wide float64 to avoid overflow
+        self.data = np.zeros(data_array_dim, dtype=np.float64)
         self.chunk_data = np.zeros_like(self.data)
 
     def update_data(
