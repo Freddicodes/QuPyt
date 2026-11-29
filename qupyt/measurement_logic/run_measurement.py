@@ -59,7 +59,6 @@ def run_measurement(
     synchroniser: Synchroniser,
     params: dict[str, Any],
 ) -> str:
-    static_devices.set_all_params()
     iterator_size = int(params.get("dynamic_steps", 1))
     ps_iterator_size = int(params.get("pulse_sequence_steps", 1))
     synchroniser_params = params.get("synchroniser", {})
@@ -78,6 +77,7 @@ def run_measurement(
         __check_average_is_divisible_by_chunks(
             save_in_chunks=save_in_chunks, averages=int(params["averages"])
         )
+        static_devices.set_all_params()
 
         for ps_itervalue in tqdm(range(ps_iterator_size)):
             synchroniser.open()
