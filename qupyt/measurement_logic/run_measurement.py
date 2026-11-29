@@ -67,11 +67,12 @@ def run_measurement(
     has_dynamic_devices = bool(dynamic_devices.devices)
     mid = datetime.today().strftime("%Y-%m-%d-%H-%M-%S")
     return_status = "all_fail"
+    params["filename"] = params["experiment_type"] + "_" + mid
+    data_container = None
     try:
         data_container = Data(params["data"])
         data_container.set_dims_from_sensor(sensor)
         data_container.create_array()
-        params["filename"] = params["experiment_type"] + "_" + mid
         data_container.set_filename((params["experiment_type"], mid))
         save_in_chunks = data_container.save_in_chunks
         __check_average_is_divisible_by_chunks(
@@ -126,12 +127,14 @@ def run_measurement(
 
         params["measurement_status"] = return_status
         params["qupyt_version"] = qupyt_version
-        if return_status == "success":
-            data_container.save(
-                params["filename"], average_count=int(params["averages"])
-            )
-        else:
-            data_container.save(params["filename"])
+
+        if data_container is not None and hasattr(data_container, "data_array"):
+            if return_status == "success":
+                data_container.save(
+                    params["filename"], average_count=int(params["averages"])
+                )
+            else:
+                data_container.save(params["filename"])
         with open(params["filename"] + ".yaml", "w", encoding="utf-8") as file:
             yaml.dump(params, file)
         del data_container
