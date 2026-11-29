@@ -79,8 +79,8 @@ def run_measurement(
         )
         static_devices.set_all_params()
 
+        synchroniser.open()
         for ps_itervalue in tqdm(range(ps_iterator_size)):
-            synchroniser.open()
             synchroniser.stop()
             if upload_to_synchroniser:
                 synchroniser.load_sequence(
@@ -92,8 +92,9 @@ def run_measurement(
                 )
             synchroniser.run()
             sleep(0.1)
-            sensor.open()
-            sleep(0.1)
+            if ps_itervalue == 0:
+                sensor.open()
+                sleep(0.1)
             for itervalue in tqdm(
                 range(iterator_size), leave=(ps_itervalue == ps_iterator_size - 1)
             ):
