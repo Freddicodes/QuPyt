@@ -12,6 +12,7 @@ from datetime import date
 from pathlib import Path
 from queue import Queue
 from time import sleep
+from typing import Any
 
 import yaml
 from watchdog.events import (
@@ -112,6 +113,40 @@ def _read_instruction_file(path: Path) -> dict | None:
     return None
 
 
+def _ensure_same_values_for_loop_and_data(params: dict[str, Any]) -> None:
+    """
+    Check that the measurement loops and the data array use the same step counts.
+
+    ``run_measurement`` loops over the top-level ``dynamic_steps`` and
+    ``pulse_sequence_steps``, while ``Data`` sizes its array from
+    ``data.dynamic_steps`` and ``data.ps_steps``. If they differ, the run
+    either fails mid-measurement with an ``IndexError`` or saves the extra
+    steps as zeros. Call this after the pulse sequence parameters are merged
+    and before any hardware is opened.
+
+    :param params: Instruction file parameters.
+    :raises KeyError: If ``dynamic_steps`` or ``data.dynamic_steps`` is missing.
+    :raises ValueError: If a loop and data step count differ.
+    """
+    data_config = params["data"]
+
+    # Required on both sides: main.py and Data have no default
+    loop_value = int(params["dynamic_steps"])
+    data_value = int(data_config["dynamic_steps"])
+    if loop_value != data_value:
+        raise ValueError(
+            f"dynamic_steps ({loop_value}) does not match data.dynamic_steps ({data_value})"
+        )
+
+    # Optional on both sides: run_measurement and Data default to 1
+    loop_value = int(params.get("pulse_sequence_steps", 1))
+    data_value = int(data_config.get("ps_steps", 1))
+    if loop_value != data_value:
+        raise ValueError(
+            f"pulse_sequence_steps ({loop_value}) does not match data.ps_steps ({data_value})"
+        )
+
+
 def parse_input() -> None:
     static_devices = DeviceHandler({})
     dynamic_devices = DynamicDeviceHandler({}, number_dynamic_steps=1)
@@ -151,6 +186,9 @@ def parse_input() -> None:
                 Path(params["ps_path"]), params["pulse_sequence"]
             )
             update_params_dict(params, parameter_update)
+
+            # Loop and data array must use the same step counts
+            _ensure_same_values_for_loop_and_data(params)
 
             # Create measurement objects
             synchroniser = Synchroniser.create(
