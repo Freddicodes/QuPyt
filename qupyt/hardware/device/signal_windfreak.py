@@ -31,7 +31,7 @@ class WindFreakSNV(SignalSource, device_types=("WindFreakSNV",)):
             )
             raise
 
-        self._set_power_level(power_level=1)
+        self._set_power_level(1)
         self.attribute_map["power_level"] = self._set_power_level
         self.attribute_map["output_on_off"] = self._set_output_on_off
 
@@ -89,7 +89,7 @@ class WindFreakHDM(SignalSource, device_types=("WindFreakHDM",)):
         self.address: str = address
         super().__init__(configuration)
         self.instance: serial.Serial = serial.Serial(self.address, timeout=1)
-        self._set_power_level(power_level=1)
+        self._set_power_level(1)
         self.attribute_map["power_level"] = self._set_power_level
         self.attribute_map["output_on_off"] = self._set_output_on_off
 
@@ -153,8 +153,8 @@ class WindFreakOfficial(SignalSource, device_types=("WindFreak",)):
         # self._set_power_level(1)
         # self.attribute_map["power_level"] = self._set_power_level
         self.attribute_map["output_on_off"] = self._set_output_on_off
-        self._set_output_on_off(["channel_0", True])
-        self._set_output_on_off(["channel_1", True])
+        self._set_output_on_off(("channel_0", True))
+        self._set_output_on_off(("channel_1", True))
 
     def __repr__(self) -> str:
         return f"WindFreakMini(address: {self.address})"
