@@ -37,8 +37,8 @@ class VisaObject:
         with install_hint("visa"):
             import pyvisa
 
+        resource_manager = pyvisa.ResourceManager()
         try:
-            resource_manager = pyvisa.ResourceManager()
             self.instance = resource_manager.open_resource(handle)
             self.instance.timeout = 60000
             logger.info(
@@ -48,8 +48,6 @@ class VisaObject:
             logger.exception(
                 f"Opening {s_type} at adress {handle}".ljust(65, ".") + "[failed]"
             )
-            resource_manager.close()
-            resource_manager.visalib._registry.clear()
             raise
 
     def __repr__(self) -> str:
