@@ -6,6 +6,8 @@ import numpy as np
 from qupyt.hardware.sensor import Sensor
 from qupyt.mixins import ConfigurationMixin, UpdateConfigurationType
 
+logger = logging.getLogger(__name__)
+
 
 class Data(ConfigurationMixin):
     attribute_map: UpdateConfigurationType
@@ -44,7 +46,7 @@ class Data(ConfigurationMixin):
         self.reference_channels = int(reference_channels)
 
     def _set_compress_mode(self, compression_value: bool) -> None:
-        logging.warning(
+        logger.warning(
             "Depracation warning! The paremter 'compress' is beeing deprecated.\nPlase use 'live_compression' instead"
         )
         self.live_compression = compression_value
@@ -98,6 +100,20 @@ class Data(ConfigurationMixin):
         if self.live_compression:
             self.roi_shape = [1]
             self.data_type = float
+
+        # check for valid averaging mode
+        if self.averaging_mode not in ("sum", "spread"):
+            logger.error(f"Failed to create data array for mode {self.averaging_mode}")
+            raise ValueError(f"averaging_mode {self.averaging_mode} not available")
+
+        # check that number of measurements is divisible by reference channels
+        if self.number_measurements % self.reference_channels:
+            raise ValueError(
+                f"Your number of measurements {self.number_measurements} is not divisible by the number of channels {self.reference_channels}."
+                " Please make sure the number of measurements you want to record can be distributed across the reference channels (i.e. number_measurements is divisible by reference_channels)."
+            )
+        measurements_per_channel = self.number_measurements // self.reference_channels
+
         if self.averaging_mode == "sum":
             data_array_dim = [
                 self.reference_channels,
@@ -106,29 +122,15 @@ class Data(ConfigurationMixin):
                 1,
                 *self.roi_shape,
             ]
-        elif self.averaging_mode == "spread":
-            measurements_per_channel = (
-                self.number_measurements / self.reference_channels
-            )
-            if measurements_per_channel != int(measurements_per_channel):
-                raise ValueError(f"""Your number of measurements {self.number_measurements} is not divisible by the number of channels {self.reference_channels}.
-                Please make sure the number of measurements you want to recored can be distributed accross the reference channels. (I.e. number_measurements is divisible by reference_cannels""")
+        else:  # spread
             data_array_dim = [
                 self.reference_channels,
                 self.number_pulse_sequences,
                 self.number_dynamic_steps,
-                int(measurements_per_channel),
+                measurements_per_channel,
                 *self.roi_shape,
             ]
-        else:
-            logging.info(
-                f"Failed to crearte dara array for mode {self.averaging_mode}".ljust(
-                    65, "."
-                )
-                + "[failed]"
-            )
-            raise ValueError(f"averaging_mode {self.averaging_mode} not available")
-        logging.info(
+        logger.info(
             f"Created data array of shape {data_array_dim}".ljust(65, ".") + "[done]"
         )
         # accumulate data in wide float64 to avoid overflow
