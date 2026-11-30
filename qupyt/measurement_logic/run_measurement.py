@@ -51,6 +51,7 @@ def __check_average_is_divisible_by_chunks(save_in_chunks: int, averages: int) -
             "dynamic steps and the last partial chunk is lost."
         )
 
+
 def _unique_filename(experiment_type: str, timestamp: str) -> str:
     """
     Return a timestamp that gives a filename not used by an earlier measurement.
@@ -68,14 +69,19 @@ def _unique_filename(experiment_type: str, timestamp: str) -> str:
     :rtype: str
     """
     from pathlib import Path
+
     candidate = timestamp
     n = 0
 
-    while any(Path(f"{experiment_type}_{candidate}{suffix}").exists() for suffix in (".npy", ".yaml")):
+    while any(
+        Path(f"{experiment_type}_{candidate}{suffix}").exists()
+        for suffix in (".npy", ".yaml")
+    ):
         n += 1
         candidate = f"{timestamp}_{n}"
 
     return candidate
+
 
 def run_measurement(
     static_devices: DeviceHandler,
@@ -89,7 +95,9 @@ def run_measurement(
     synchroniser_params = params.get("synchroniser", {})
     upload_to_synchroniser = _as_bool(synchroniser_params.get("upload", True))
     has_dynamic_devices = bool(dynamic_devices.devices)
-    mid = _unique_filename(params["experiment_type"], datetime.today().strftime("%Y-%m-%d-%H-%M-%S"))
+    mid = _unique_filename(
+        params["experiment_type"], datetime.today().strftime("%Y-%m-%d-%H-%M-%S")
+    )
     return_status = "all_fail"
     params["filename"] = params["experiment_type"] + "_" + mid
     data_container = None
@@ -154,7 +162,7 @@ def run_measurement(
         params["measurement_status"] = return_status
         params["qupyt_version"] = qupyt_version
 
-        if data_container is not None and hasattr(data_container, "data_array"):
+        if data_container is not None and hasattr(data_container, "data"):
             if return_status == "success":
                 data_container.save(
                     params["filename"], average_count=int(params["averages"])
