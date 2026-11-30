@@ -5,7 +5,7 @@ from pydantic import validate_call
 
 from qupyt.utils.decorators import coerce_device_config_shape, loop_inputs
 from qupyt.utils.imports import install_hint
-from qupyt.utils.types import ChannelValue, ParameterInput
+from qupyt.utils.types import ParameterInput
 
 from .signal_source import SignalSource
 
@@ -44,7 +44,7 @@ class WindFreakSNV(SignalSource, device_types=("WindFreakSNV",)):
     @validate_call
     @coerce_device_config_shape
     @loop_inputs
-    def set_amplitude(self, ampl: ChannelValue) -> None:
+    def set_amplitude(self, ampl: ParameterInput) -> None:
         _channel, ampl = ampl
         self.instance.write(f"a{ampl}".encode())  # min 0 , max 63
         logger.info("Windfreak set amplitude to".ljust(65, ".") + f"{ampl}")
