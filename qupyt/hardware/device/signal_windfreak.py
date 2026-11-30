@@ -3,6 +3,7 @@ from typing import Any
 
 from pydantic import validate_call
 
+from qupyt.exceptions import ConfigurationError
 from qupyt.utils.decorators import coerce_device_config_shape, loop_inputs
 from qupyt.utils.imports import install_hint
 from qupyt.utils.types import ParameterInput
@@ -72,6 +73,9 @@ class WindFreakSNV(SignalSource, device_types=("WindFreakSNV",)):
     @loop_inputs
     def _set_output_on_off(self, on_off: ParameterInput) -> None:
         _channel, on_off = on_off
+        if on_off not in (0, 1):
+            raise ConfigurationError("output_on_off", on_off, [0, 1, True, False])
+        on_off = int(on_off)
         self.instance.write(f"o{on_off}".encode())
         logparam = "[ON]" if on_off == 1 else "[OFF]"
         logger.info("WindFreak output set".ljust(65, ".") + logparam)
@@ -132,6 +136,9 @@ class WindFreakHDM(SignalSource, device_types=("WindFreakHDM",)):
     @loop_inputs
     def _set_output_on_off(self, on_off: ParameterInput) -> None:
         _channel, on_off = on_off
+        if on_off not in (0, 1):
+            raise ConfigurationError("output_on_off", on_off, [0, 1, True, False])
+        on_off = int(on_off)
         self.instance.write(f"o{on_off}".encode())
         logparam = "[ON]" if on_off == 1 else "[OFF]"
         logger.info("WindFreak output set".ljust(65, ".") + logparam)
@@ -260,6 +267,9 @@ class WindFreakSHDMini(SignalSource, device_types=("WindFreakSHDMini",)):
     @loop_inputs
     def _set_output_on_off(self, on_off: ParameterInput) -> None:
         _channel, on_off = on_off
+        if on_off not in (0, 1):
+            raise ConfigurationError("output_on_off", on_off, [0, 1, True, False])
+        on_off = int(on_off)
         self.instance.write(f"E{on_off}".encode())
         logparam = "[ON]" if on_off == 1 else "[OFF]"
         logger.info("WindFreak output set".ljust(65, ".") + logparam)
