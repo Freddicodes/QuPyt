@@ -194,7 +194,7 @@ class DynamicDeviceHandler(DeviceHandler):
                 )
                 self.devices[key] = value
                 self.devices[key]["device"] = device
-                self.devices[key]["sweep_config"] = copy.deepcopy(value["config"])
+                self.devices[key]["sweep_config"] = copy.deepcopy(value.get("config"))
                 logger.info(
                     f"Added {self.devices[key]['device']!r} to active devices dict".ljust(
                         65, "."
@@ -202,7 +202,7 @@ class DynamicDeviceHandler(DeviceHandler):
                     + "[done]"
                 )
             else:
-                self.devices[key]["sweep_config"] = copy.deepcopy(value["config"])
+                self.devices[key]["sweep_config"] = copy.deepcopy(value.get("config"))
                 logger.info(
                     f"Updated {self.devices[key]['device']!r} in active devices dict".ljust(
                         65, "."
@@ -246,9 +246,12 @@ class DynamicDeviceHandler(DeviceHandler):
         the specified configuration and number of dynamic steps.
         """
         for device in self.devices.values():
-            for parameter, value_list in device["sweep_config"].items():
+            # Rebuild from scratch: a reused device must not keep the
+            # parameters, channels or lengths of the previous measurement.
+            device["sweep_lists"] = {}
+            for parameter, value_list in (device["sweep_config"] or {}).items():
                 value_list = self._coerce_input_shape_dynamic(value_list)
-                device.setdefault("sweep_lists", {}).setdefault(parameter, {})
+                device["sweep_lists"][parameter] = {}
                 for channel, value_range in value_list:
                     if len(value_range) == 2:
                         device["sweep_lists"][parameter][channel] = np.linspace(
