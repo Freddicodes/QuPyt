@@ -81,14 +81,53 @@ event_thread: threading.Event
 stop: threading.Event
 
 
+def _write_status(status: str) -> None:
+    """
+    Write the QuPyt status to ``status.txt`` in the home directory.
+
+    The status is written to ``status.txt.tmp`` first and then moved onto
+    ``status.txt`` with :func:`os.replace`, so a client polling the file
+    always reads a complete status, never an empty or partly written one.
+    On Windows the replace fails while a reader has the file open, so it is
+    retried up to 10 times, 0.1 s apart.
+
+    :param status: Status to write, ``"busy"`` or ``"ready"``.
+    :type status: str
+    """
+    status_file = get_settings().home_dir / "status.txt"
+    tmp_file = status_file.with_name("status.txt.tmp")
+    tmp_file.write_text(status, encoding="utf-8")
+
+    # If the file is currently read the replace can fail. Thus a retry is attempted.
+    for attempt in range(10):
+        try:
+            os.replace(tmp_file, status_file)
+            return
+        except PermissionError:
+            if attempt == 9:
+                logger.warning(f"Could not update {status_file}. Keeping old status")
+            sleep(0.1)
+
+
 def _set_busy() -> None:
-    with open(get_settings().home_dir / "status.txt", "w", encoding="utf-8") as file:
-        file.write("busy")
+    """
+    Mark QuPyt as busy: a measurement is being prepared or running.
+
+    :raises PermissionError: If ``status.txt`` cannot be replaced, see
+     :func:`_write_status`.
+    """
+    _write_status("busy")
 
 
 def _set_ready() -> None:
-    with open(get_settings().home_dir / "status.txt", "w", encoding="utf-8") as file:
-        file.write("ready")
+    """
+    Mark QuPyt as ready: no measurement is running and new instruction
+    files are accepted.
+
+    :raises PermissionError: If ``status.txt`` cannot be replaced, see
+     :func:`_write_status`.
+    """
+    _write_status("ready")
 
 
 def _read_instruction_file(path: Path) -> dict | None:
