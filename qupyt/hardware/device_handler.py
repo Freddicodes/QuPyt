@@ -109,6 +109,7 @@ class DeviceHandler:
                 )
             else:
                 self.devices[key]["config"] = value["config"]
+                self.devices[key]["device"].update_configuration(value["config"])
                 logger.info(
                     f"Updated {self.devices[key]['device']!r} in active devices dict".ljust(
                         65, "."
