@@ -19,6 +19,9 @@ class ConfigurationError(Exception):
             f"{self.valids}\n\n"
         )
 
+    def __reduce__(self) -> str | tuple[Any, ...]:
+        return (type(self), (self.config_param, self.value, self.valids))
+
 
 class UnknownHardwareTypeError(Exception):
     """A registry was asked for a name that no class registered."""
