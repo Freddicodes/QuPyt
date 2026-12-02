@@ -130,10 +130,9 @@ class PulseSequence:
         samprate: float = 2.5e9,
     ) -> None:
         self.samp_rate = samprate  # samples per second
-        self.min_time = 1 / samprate
         points = samprate * duration * 1e-6
         self.num_points = int(round(points))
-        self.time = np.linspace(0, duration, self.num_points)  # in microseconds
+        self.time_us = np.arange(self.num_points) / samprate * 1e6
         self.numseqs = numseqs
         self.awg_sources = awg_sources
 
@@ -220,7 +219,7 @@ class PulseSequence:
             frequency, phase = freq
             frequency *= 10**-6
             fr = np.cos(
-                2 * np.pi * frequency * self.time[int(start) : int(start + duration)]
+                2 * np.pi * frequency * self.time_us[int(start) : int(start + duration)]
                 + phase
             )
         else:
