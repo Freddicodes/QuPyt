@@ -32,7 +32,12 @@ class WindFreakSNV(SignalSource, device_types=("WindFreakSNV",)):
             )
             raise
 
-        self._set_power_level(1)
+        try:
+            self._set_power_level(1)
+        except serial.SerialException:
+            self.instance.close()
+            raise
+
         self.attribute_map["power_level"] = self._set_power_level
         self.attribute_map["output_on_off"] = self._set_output_on_off
 
@@ -93,7 +98,11 @@ class WindFreakHDM(SignalSource, device_types=("WindFreakHDM",)):
         self.address: str = address
         super().__init__(configuration)
         self.instance: serial.Serial = serial.Serial(self.address, timeout=1)
-        self._set_power_level(1)
+        try:
+            self._set_power_level(1)
+        except serial.SerialException:
+            self.instance.close()
+            raise
         self.attribute_map["power_level"] = self._set_power_level
         self.attribute_map["output_on_off"] = self._set_output_on_off
 
@@ -228,7 +237,11 @@ class WindFreakSHDMini(SignalSource, device_types=("WindFreakSHDMini",)):
         self.address = address
         super().__init__(configuration)
         self.instance = serial.Serial(self.address, timeout=1)
-        self._set_power_level(1)
+        try:
+            self._set_power_level(1)
+        except serial.SerialException:
+            self.instance.close()
+            raise
         self.attribute_map["power_level"] = self._set_power_level
         self.attribute_map["output_on_off"] = self._set_output_on_off
 
