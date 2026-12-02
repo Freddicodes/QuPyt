@@ -171,6 +171,6 @@ class VisaObject:
             )
         except Exception:
             logger.exception(
-                "Closing {self.s_type} at adress {self.handle} failed".ljust(65, ".")
+                f"Closing {self.s_type} at adress {self.handle} failed".ljust(65, ".")
                 + "[failed]"
             )
