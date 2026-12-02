@@ -355,7 +355,7 @@ class PulseBlasterSequence:
         ]
         if self.total_duration == "ignore":
             pass
-        elif self.event_times[-1] != self.total_duration:
+        elif self.event_times[-1] > self.total_duration:
             self.event_durations.append(self.total_duration - self.event_times[-1])
 
     def _event_to_sign(self, event: str) -> int:
