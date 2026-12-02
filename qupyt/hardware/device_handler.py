@@ -49,7 +49,7 @@ class DeviceHandler:
         self.devices: dict[str, Any] = {}
         self.update_requested_device_dict(requested_devices)
 
-    def update_devices(self, requested_devices: dict[str, Any]) -> None:
+    def update_devices(self, requested_devices: dict[str, Any] | None) -> None:
         """
         Update the device lists by closing all superfluous devices and opening
         newly requested devices.
@@ -63,7 +63,12 @@ class DeviceHandler:
         else:
             self.requested_devices = copy.deepcopy(requested_devices)
         self.close_superfluous_devices()
-        self.open_new_requested_devices()
+        self.open_or_update_requested_devices()
+
+    @staticmethod
+    def _device_key(name: str, entry: dict[str, Any]) -> tuple[str, str, str]:
+        """A device is reused only if name, address and type all match."""
+        return (name, entry["address"], entry["device_type"])
 
     def close_superfluous_devices(self) -> None:
         """
@@ -72,30 +77,33 @@ class DeviceHandler:
         This method compares the dictionaries of requested and existing devices,
         and closes and removes devices that are not requested.
         """
-        requested_name_address_tuples = [
-            (key, val["address"]) for key, val in self.requested_devices.items()
+        requested_keys = [
+            self._device_key(key, value) for key, value in self.requested_devices.items()
         ]
+
+        # Close and remove devices that are not requested for the next measurement.
         for key, value in list(self.devices.items()):
-            if (key, value["address"]) not in requested_name_address_tuples:
+            if self._device_key(key, value) not in requested_keys:
                 self.devices[key]["device"].close()
                 rem = self.devices.pop(key)
                 logger.info(
                     f"Removed {rem} from active devices dict".ljust(65, ".") + "[done]"
                 )
 
-    def open_new_requested_devices(self) -> None:
+    def open_or_update_requested_devices(self) -> None:
         """
-        Open all devices requested for the next measurement that are not in the
-        current active dictionary.
+        Open newly requested devices and update the configuration of reused ones.
 
-        This method compares the dictionaries of requested and existing devices,
-        and opens and adds devices that are newly requested.
+        A device is reused if name, address and device type all match an
+        active device. Otherwise a new device is created and added to the
+        active devices dict.
         """
-        current_name_address_tuples = [
-            (key, val["address"]) for key, val in self.devices.items()
+        current_keys = [
+            self._device_key(key, value) for key, value in self.devices.items()
         ]
-        for key, value in list(self.requested_devices.items()):
-            if (key, value["address"]) not in current_name_address_tuples:
+
+        for key, value in self.requested_devices.items():
+            if self._device_key(key, value) not in current_keys:
                 device: Device = Device.create(
                     value["device_type"], value["address"], value["config"]
                 )
@@ -172,22 +180,21 @@ class DynamicDeviceHandler(DeviceHandler):
         self.current_dynamic_step = 0
         super().__init__(requested_devices)
 
-    def open_new_requested_devices(self) -> None:
+    def open_or_update_requested_devices(self) -> None:
         """
-        Open all devices requested for the next measurement that are not in the
-        current active dictionary.
+        Open newly requested devices and update the sweep configuration of
+        reused ones.
 
-        This method compares the dictionaries of requested and existing devices,
-        and opens and adds devices that are newly requested.
-
-        Furhter, it prepares the
-        devices for dynamic configuration changes.
+        A device is reused if name, address and device type all match an
+        active device. New devices are created with an empty configuration;
+        the config is applied per dynamic step. Finally, the step counter is
+        reset and the sweep lists are rebuilt.
         """
-        current_name_address_tuples = [
-            (key, val["address"]) for key, val in self.devices.items()
+        current_keys = [
+            self._device_key(key, value) for key, value in self.devices.items()
         ]
         for key, value in list(self.requested_devices.items()):
-            if (key, value["address"]) not in current_name_address_tuples:
+            if self._device_key(key, value) not in current_keys:
                 # The config is applied per dynamic step, not at creation.
                 device: Device = Device.create(
                     value["device_type"], value["address"], {}
