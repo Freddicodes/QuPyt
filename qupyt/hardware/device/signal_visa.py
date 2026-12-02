@@ -218,16 +218,37 @@ class SMAandSMBVisaSignalSource(VisaSignalSource, device_types=("SMA", "SMB")):
 
     def _set_slist_frequencies(self, slist_frequencies: list[float]) -> None:
         self.slist_frequencies = slist_frequencies
-        if len(self.slist_frequencies) != 0 and (
-            len(self.slist_amplitudes) == len(self.slist_frequencies)
-        ):
-            self._configure_slist()
 
     def _set_slist_amplitudes(self, slist_amplitudes: list[float]) -> None:
         self.slist_amplitudes = slist_amplitudes
-        if len(self.slist_amplitudes) != 0 and (
-            len(self.slist_amplitudes) == len(self.slist_frequencies)
-        ):
+
+    def set_values(self) -> None:
+        """
+        Apply all keys, then upload the frequency list once.
+
+        The slist setters only store their list, because each upload resets
+        the device (``*RST``). A key missing from the configuration keeps the
+        list of the previous measurement.
+        """
+        configuration = self.configuration or {}
+        slist_keys = {"slist_frequencies", "slist_amplitudes"}
+        if not slist_keys & configuration.keys():
+            super().set_values()
+            return
+
+        # Check before anything is sent, so a bad config leaves the device untouched.
+        frequencies = configuration.get("slist_frequencies", self.slist_frequencies)
+        amplitudes = configuration.get("slist_amplitudes", self.slist_amplitudes)
+        if len(frequencies) != len(amplitudes):
+            raise ConfigurationError(
+                "slist_frequencies and slist_amplitudes",
+                f"lists with {len(frequencies)} and {len(amplitudes)} entries",
+                "two lists with the same number of entries "
+                "(a key missing from the config keeps its previous list)",
+            )
+
+        super().set_values()
+        if self.slist_frequencies:
             self._configure_slist()
 
     def _configure_slist(self) -> None:
