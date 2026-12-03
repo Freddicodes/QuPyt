@@ -31,6 +31,7 @@ from qupyt.pulse_sequences.pulse_sequence_handler import (
     update_params_dict,
     write_user_ps,
 )
+from qupyt.utils.log_format import PaddedFormatter
 
 logger = logging.getLogger(__name__)
 
@@ -63,15 +64,24 @@ Q:::::::QQ::::::::Qu:::::::::::::::uuPP::::::PP                  y:::::::y      
 
 def _configure_logging(settings: Settings) -> None:
     logfile = settings.log_dir / f"log_{date.today()}.log"
-    handlers: list[logging.Handler] = [logging.FileHandler(logfile)]
+    # The file gets everything.
+    file_handler = logging.FileHandler(logfile, encoding="utf-8")
+    file_handler.setLevel(logging.DEBUG)
+    # The console gets warnings and above; with --verbose, everything at log_level.
+    console_handler = logging.StreamHandler()
     if settings.log_to_console:
-        handlers.append(logging.StreamHandler())
-    logging.basicConfig(
-        handlers=handlers,
-        format="%(levelname)s\t%(asctime)s %(message)s",
+        console_handler.setLevel(settings.log_level)
+    else:
+        console_handler.setLevel(logging.WARNING)
+    formatter = PaddedFormatter(
+        "%(levelname)-8s %(asctime)s %(name)s: %(message)s",
         datefmt="%Y/%m/%d %I:%M:%S %p",
-        encoding="utf-8",
-        level=settings.log_level,
+    )
+    for handler in (file_handler, console_handler):
+        handler.setFormatter(formatter)
+    logging.basicConfig(
+        handlers=[file_handler, console_handler],
+        level=logging.DEBUG,
         force=True,
     )
 

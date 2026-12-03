@@ -61,9 +61,12 @@ class Settings(BaseSettings):
         DEFAULT_HOME_DIR / "waiting_room",
         description="Default: <home-dir>/waiting_room.",
     )
-    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(
+        "INFO", description="Console level with --log-to-console."
+    )
     log_to_console: bool = Field(
-        False, description="Also print log messages to the console."
+        False,
+        description="Print messages at log_level to the console, not only warnings.",
     )
     spinapi_library: Path | None = Field(
         None, description="Path of the SpinCore SpinAPI library (PulseBlaster)."
