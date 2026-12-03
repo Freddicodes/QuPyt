@@ -81,7 +81,10 @@ def update_params_dict(
         return params
     for key, value in update_params.items():
         if isinstance(value, dict):
-            params[key] = update_params_dict(params.get(key, {}), value)
+            existing = params.get(key, {})
+            params[key] = update_params_dict(
+                existing if isinstance(existing, dict) else {}, value
+            )
         else:
             params[key] = value
     return params
