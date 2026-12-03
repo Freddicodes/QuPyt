@@ -1,9 +1,11 @@
+from typing import Any
+
 import numpy as np
 
 from qupyt.pulse_sequences.yaml_sequence import YamlSequence
 
 
-def generate_sequence(params: dict):
+def generate_sequence(params: dict[str, Any]) -> dict[str, Any]:
     return DAQ_read(
         int(params.get("number_measurements")),
         float(params.get("AWG_frequency")),

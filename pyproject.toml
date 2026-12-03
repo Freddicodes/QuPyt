@@ -73,7 +73,7 @@ strict = true
 follow_imports = "normal"
 strict_optional = true
 # mypy_path = ["qupyt"]
-files = ["qupyt"]
+files = ["qupyt", "tests", "source/example_pulse_sequences"]
 # qupyt/ has no __init__.py; map files to "qupyt.*" module names.
 explicit_package_bases = true
 

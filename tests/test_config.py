@@ -9,7 +9,7 @@ from qupyt.config import get_settings, load_settings, make_userdirs
 
 
 @pytest.fixture(autouse=True)
-def isolated(tmp_path, monkeypatch):
+def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """No user config, env file or QUPYT_* variables; fresh active settings."""
     for key in list(os.environ):
         if key.startswith("QUPYT_"):
@@ -20,7 +20,7 @@ def isolated(tmp_path, monkeypatch):
     return tmp_path
 
 
-def test_defaults():
+def test_defaults() -> None:
     settings = load_settings([])
     assert settings.home_dir == config.DEFAULT_HOME_DIR
     assert settings.log_dir == config.DEFAULT_HOME_DIR / "log"
@@ -29,7 +29,7 @@ def test_defaults():
     assert settings.spinapi_library is None
 
 
-def test_precedence(isolated, monkeypatch):
+def test_precedence(isolated: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (isolated / "config.toml").write_text(
         'log_level = "DEBUG"\nhome_dir = "/toml"\nlog_dir = "/toml-log"\nspinapi_library = "/toml.so"\n'
     )
@@ -47,7 +47,7 @@ def test_precedence(isolated, monkeypatch):
     assert settings.spinapi_library == Path("/toml.so")  # config file
 
 
-def test_directories_follow_home_dir(isolated):
+def test_directories_follow_home_dir(isolated: Path) -> None:
     (isolated / "config.toml").write_text(
         'home_dir = "/data/qupyt"\nlog_dir = "/var/log/qupyt"\n'
     )
@@ -57,7 +57,7 @@ def test_directories_follow_home_dir(isolated):
     assert settings.log_dir == Path("/var/log/qupyt")
 
 
-def test_file_locations_from_command_line(isolated):
+def test_file_locations_from_command_line(isolated: Path) -> None:
     (isolated / "other.toml").write_text('log_level = "DEBUG"\n')
     (isolated / "other.env").write_text("QUPYT_LOG_TO_CONSOLE=true\n")
     settings = load_settings(["--config-file", "other.toml", "--env-file", "other.env"])
@@ -66,27 +66,27 @@ def test_file_locations_from_command_line(isolated):
 
 
 @pytest.mark.parametrize("flag", ["--verbose", "--log-to-console"])
-def test_console_flag(flag):
+def test_console_flag(flag: str) -> None:
     assert load_settings([flag]).log_to_console is True
 
 
-def test_invalid_log_level():
+def test_invalid_log_level() -> None:
     with pytest.raises(ValidationError):
         load_settings(["--log-level", "LOUD"])
 
 
-def test_unknown_config_key_is_rejected(isolated):
+def test_unknown_config_key_is_rejected(isolated: Path) -> None:
     (isolated / "config.toml").write_text('log_levle = "DEBUG"\n')
     with pytest.raises(ValidationError):
         load_settings([])
 
 
-def test_get_settings_ignores_command_line(monkeypatch):
+def test_get_settings_ignores_command_line(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("sys.argv", ["pytest", "--log-level", "DEBUG"])
     assert get_settings().log_level == "INFO"
 
 
-def test_make_userdirs_uses_active_settings(isolated):
+def test_make_userdirs_uses_active_settings(isolated: Path) -> None:
     load_settings(["--home-dir", str(isolated / "home")])
     assert get_settings().sequence_dir == isolated / "home" / "sequences"
     make_userdirs()
@@ -94,14 +94,14 @@ def test_make_userdirs_uses_active_settings(isolated):
     assert (isolated / "home" / "log").is_dir()
 
 
-def test_home_shortcut_is_expanded(isolated):
+def test_home_shortcut_is_expanded(isolated: Path) -> None:
     (isolated / "config.toml").write_text('home_dir = "~/qupyt-data"\n')
     settings = load_settings([])
     assert settings.home_dir == Path.home() / "qupyt-data"
     assert settings.log_dir == Path.home() / "qupyt-data" / "log"
 
 
-def test_example_config_is_valid(isolated):
+def test_example_config_is_valid(isolated: Path) -> None:
     """Every setting in config.example.toml, uncommented, loads."""
     example = Path(__file__).parents[1] / "config.example.toml"
     lines = [

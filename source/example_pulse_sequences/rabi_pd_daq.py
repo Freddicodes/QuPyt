@@ -1,3 +1,5 @@
+from typing import Any
+
 import numpy as np
 
 from qupyt.pulse_sequences.yaml_sequence import YamlSequence
@@ -5,7 +7,7 @@ from qupyt.pulse_sequences.yaml_sequence import YamlSequence
 
 def linspace_discrete_by_intervals(
     length_us: float, n_intervals: int, sampling_rate: float, tol_samples: float = 1e-9
-):
+) -> list[float]:
     """
     Endpoint is always excluded.
     """
@@ -39,7 +41,7 @@ def linspace_discrete_by_intervals(
     return t_us[1:].tolist()
 
 
-def generate_sequence(params: dict):
+def generate_sequence(params: dict[str, Any]) -> dict[str, Any]:
     """
     Interace function to be called when this module
     is imported into the running python instance.

@@ -1,11 +1,14 @@
 import logging
+from typing import Any
 
 import numpy as np
 
 from qupyt.pulse_sequences.yaml_sequence import ComplexSequence, YamlSequence
 
 
-def check_valid_pulse_durations(pulse_durations, sampling_rate, tol=1e-12):
+def check_valid_pulse_durations(
+    pulse_durations: list[float], sampling_rate: float, tol: float = 1e-12
+) -> tuple[bool, list[float]]:
 
     dt = 1.0e6 / sampling_rate
     invalid = []
@@ -22,10 +25,10 @@ def check_valid_pulse_durations(pulse_durations, sampling_rate, tol=1e-12):
 def _value_for_step(
     step: int,
     *,
-    sweep_values,
+    sweep_values: float | list[float] | tuple[float, ...] | None,
     pulse_sequence_steps: int,
     warn_prefix: str = "generate_sequence()",
-):
+) -> float | None:
     if sweep_values is None:
         return None
 
@@ -57,7 +60,9 @@ def _value_for_step(
     return None
 
 
-def compute_calibration_signal(frames, dt, tau, f_target):
+def compute_calibration_signal(
+    frames: int, dt: float, tau: float, f_target: float
+) -> float:
     """
     this function computes the closest calibration frequency
     to f_target with the input parameters to ensure an integer number of cycle
@@ -69,7 +74,7 @@ def compute_calibration_signal(frames, dt, tau, f_target):
     return float(f)
 
 
-def generate_sequence(params: dict):
+def generate_sequence(params: dict[str, Any]) -> dict[str, Any]:
     """
     Interface function to be called when this module
     is imported into the running python instance.

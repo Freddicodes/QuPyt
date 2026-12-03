@@ -6,11 +6,12 @@ of the hardware used.
 """
 
 import logging
+from typing import Any
 
 from qupyt.pulse_sequences.yaml_sequence import YamlSequence
 
 
-def generate_sequence(params: dict):
+def generate_sequence(params: dict[str, Any]) -> dict[str, Any]:
     """
     Interface function to be called when this module
     is imported into the running python instance.
@@ -27,7 +28,7 @@ def generate_sequence(params: dict):
             sweep_param,
         )
 
-    def _value_for_step(step: int):
+    def _value_for_step(step: int) -> float | None:
         if sweep_values is None:
             return None
 

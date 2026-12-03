@@ -9,7 +9,7 @@ from qupyt.measurement_logic.data_handling import Data
 @pytest.mark.parametrize(
     "reference_channels", [1, 2, 10]
 )  # nframes = 10 should be divisible.
-def test_set_dims_from_sensor(reference_channels):
+def test_set_dims_from_sensor(reference_channels: int) -> None:
     dynamic_steps = 6
     nframes = 10
     roi = [10, 10]
@@ -36,7 +36,9 @@ def test_set_dims_from_sensor(reference_channels):
 # Tests if the number_measurements can be distributed accross the reference channels.
 # Expected to raise ValueError becuase number_measurements not divisible by reference_channels.
 @pytest.mark.parametrize("reference_channels", [3, 4])
-def test_set_dims_from_sensor_refuse_dist_measurements_channels(reference_channels):
+def test_set_dims_from_sensor_refuse_dist_measurements_channels(
+    reference_channels: int,
+) -> None:
     dynamic_steps = 6
     nframes = 10
     roi = [10, 10]
@@ -58,7 +60,9 @@ def test_set_dims_from_sensor_refuse_dist_measurements_channels(reference_channe
 # various combinations of ROIs / sensor dimensions.
 @pytest.mark.parametrize("reference_channels", [1, 2])
 @pytest.mark.parametrize("image_roi", [[10, 10], [1], [13], [2, 10, 3, 2]])
-def test_set_dims_from_sensor_various_rois(reference_channels, image_roi):
+def test_set_dims_from_sensor_various_rois(
+    reference_channels: int, image_roi: list[int]
+) -> None:
     dynamic_steps = 6
     nframes = 10
     cam = Sensor.create(
@@ -90,7 +94,9 @@ def test_set_dims_from_sensor_various_rois(reference_channels, image_roi):
 # various combinations of ROIs / sensor dimensions.
 @pytest.mark.parametrize("reference_channels", [1, 2])
 @pytest.mark.parametrize("image_roi", [[10, 10], [1], [13], [2, 10, 3, 2]])
-def test_set_dims_from_sensor_compression(reference_channels, image_roi):
+def test_set_dims_from_sensor_compression(
+    reference_channels: int, image_roi: list[int]
+) -> None:
     dynamic_steps = 6
     nframes = 10
     cam = Sensor.create(
@@ -120,7 +126,7 @@ def test_set_dims_from_sensor_compression(reference_channels, image_roi):
 
 # No dimension of the data container can be zero
 # => This would reduce the overall size of the array to 0.
-def test_data_container_refuse_0_dyn_steps():
+def test_data_container_refuse_0_dyn_steps() -> None:
     dynamic_steps = 0
     with pytest.raises(ValueError):
         data = Data({"averaging_mode": "spread", "dynamic_steps": dynamic_steps})
