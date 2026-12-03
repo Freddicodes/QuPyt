@@ -24,9 +24,10 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
         super().__init__(configuration, channel_mapping)
         self.channel_mapping = channel_mapping
         self.sequence = None
-        self._update_from_configuration(configuration)
+        if configuration is not None:
+            self._update_from_configuration(configuration)
         self.initial_configuration_dict = configuration
-        if configuration["address"] == "None":
+        if getattr(self, "address", None) in (None, "None"):
             self._find_pulse_streamers()
 
     def __repr__(self) -> str:
