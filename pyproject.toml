@@ -35,6 +35,8 @@ tekawg = ["PyVISA", "pyvisa-py", "matplotlib"]
 all = ["qupyt[basler,daq,genicam,pulsestreamer,windfreak,konrad,visa,tekawg]"]
 # Build the documentation: pip install qupyt[docs], then make html.
 docs = ["sphinx>=4.0", "sphinx_rtd_theme>=1.0"]
+# Development tools: pip install -e .[dev], then pre-commit install.
+dev = ["pre-commit", "mypy"]
 
 [project.scripts]
 qupyt = "qupyt.main:main"
@@ -72,6 +74,12 @@ follow_imports = "normal"
 strict_optional = true
 # mypy_path = ["qupyt"]
 files = ["qupyt"]
+# qupyt/ has no __init__.py; map files to "qupyt.*" module names.
+explicit_package_bases = true
+
+[tool.ruff.lint]
+# Only import order; formatting is done by black.
+select = ["I"]
 
 [tool.pylsp]
 configurationSources = ["pyproject.toml"]

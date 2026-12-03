@@ -16,3 +16,21 @@ repos:
         # pre-commit's default_language_version, see
         # https://pre-commit.com/#top_level-default_language_version
         language_version: python3
+
+  # Import order only; the rules are selected in pyproject.toml ([tool.ruff.lint]).
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff
+        args: [--fix]
+
+  # Runs the mypy of the active environment, so the pydantic plugin and the
+  # installed packages are available. Install with: pip install -e .[dev]
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: mypy
+        language: system
+        types: [python]
+        pass_filenames: false
