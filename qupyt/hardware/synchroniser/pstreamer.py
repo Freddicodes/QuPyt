@@ -74,28 +74,21 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
         Function that stofull_pulse_list the playing sequence and sets all
         the channels to a ZERO state (0V).
         """
-        try:
-            # define the final state of the Pulsestreamer
-            _ = self._pulsestreamer.OutputState.ZERO()
-            # force the final state.
-            self.pulser.forceFinal()
-            # print a text if the program has successfully ended
-            if not self.pulser.isStreaming():
-                print("Stop PulseStreamer: The sequence has been stoped.")
-                logger.info(
-                    "Pulse Streamer: stopped pulse sequence execution".ljust(65, ".")
-                    + "[done]"
-                )
-            else:
-                logger.warning(
-                    "Warning full_pulse_listtreamer.stop(): The sequence could\
-                            not be stoped".ljust(65, ".")
-                    + "[done]"
-                )
-
-        except AttributeError:
-            logger.exception(
-                "Pulse Streamer: error stopping pulse sequence".ljust(65, ".")
+        # define the final state of the Pulsestreamer
+        _ = self._pulsestreamer.OutputState.ZERO()
+        # force the final state.
+        self.pulser.forceFinal()
+        # print a text if the program has successfully ended
+        if not self.pulser.isStreaming():
+            print("Stop PulseStreamer: The sequence has been stoped.")
+            logger.info(
+                "Pulse Streamer: stopped pulse sequence execution".ljust(65, ".")
+                + "[done]"
+            )
+        else:
+            logger.warning(
+                "Warning full_pulse_listtreamer.stop(): The sequence could\
+                        not be stoped".ljust(65, ".")
                 + "[done]"
             )
 
@@ -295,34 +288,28 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
         if self.sequence is None:
             raise RuntimeError("No pulse sequence loaded; the PulseStreamer needs synchroniser.upload: true")
 
-        try:
-            # never runs the seq
-            n_runs = 1
+        # never runs the seq
+        n_runs = 1
 
-            # reset the device - all outputs 0V
-            self.pulser.reset()
-            self.pulser.constant(
-                self._pulsestreamer.OutputState.ZERO()
-            )  # all outputs 0V
-            final = self._pulsestreamer.OutputState.ZERO()
+        # reset the device - all outputs 0V
+        self.pulser.reset()
+        self.pulser.constant(
+            self._pulsestreamer.OutputState.ZERO()
+        )  # all outputs 0V
+        final = self._pulsestreamer.OutputState.ZERO()
 
-            # Start the sequence after the upload and disable
-            # the retrigger-function
-            start = self._pulsestreamer.TriggerStart.IMMEDIATE
-            rearm = self._pulsestreamer.TriggerRearm.MANUAL
-            self.pulser.setTrigger(start=start, rearm=rearm)
+        # Start the sequence after the upload and disable
+        # the retrigger-function
+        start = self._pulsestreamer.TriggerStart.IMMEDIATE
+        rearm = self._pulsestreamer.TriggerRearm.MANUAL
+        self.pulser.setTrigger(start=start, rearm=rearm)
 
-            # upload the sequence and arm the device
-            self.pulser.stream(self.sequence, n_runs, final)
-            while self.pulser.isStreaming():
-                pass
-            # check if the sequence has been started correctly.
-            logger.info("Pulse Strearmer: sent run signal".ljust(65, ".") + "[done]")
-
-        except AttributeError:
-            logger.exception(
-                "Pulse Strearmer: problem setting to run".ljust(65, ".") + "[done]"
-            )
+        # upload the sequence and arm the device
+        self.pulser.stream(self.sequence, n_runs, final)
+        while self.pulser.isStreaming():
+            pass
+        # check if the sequence has been started correctly.
+        logger.info("Pulse Strearmer: sent run signal".ljust(65, ".") + "[done]")
 
     def trigger(self) -> None:
         """
