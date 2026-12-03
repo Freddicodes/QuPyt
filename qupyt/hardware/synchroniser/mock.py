@@ -16,7 +16,9 @@ logger = logging.getLogger(__name__)
 
 
 class MockGenerator(Synchroniser, synchroniser_types=("MockSynchroniser",)):
-    def __init__(self, configuration: dict[str, Any], channel_mapping: dict[str, Any]):
+    def __init__(
+        self, configuration: dict[str, Any], channel_mapping: dict[str, Any]
+    ) -> None:
         self.channel_mapping = channel_mapping
         self.device_type: str = "MockGenerator"
         self.max_sequence_steps: int = 16_384

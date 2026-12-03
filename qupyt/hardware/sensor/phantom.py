@@ -252,7 +252,7 @@ class GenICamPhantom(Sensor, sensor_types=("PhantomS710",)):
 
         return data
 
-    def _grab_frame_info(self, buffer: Buffer):
+    def _grab_frame_info(self, buffer: Buffer) -> tuple[int, int, int, int]:
         buffer_ptr = buffer.get_info(
             self._egrabber.BUFFER_INFO_BASE, self._egrabber.INFO_DATATYPE_PTR
         )
@@ -270,7 +270,9 @@ class GenICamPhantom(Sensor, sensor_types=("PhantomS710",)):
 
         return buffer_ptr, image_size, part_num, time_stamp
 
-    def _move_frame_from_pool(self, buffer_ptr, image_size, part_num) -> np.array:
+    def _move_frame_from_pool(
+        self, buffer_ptr: int, image_size: int, part_num: int
+    ) -> np.ndarray:
         frame = np.empty(
             (part_num * self.roi_shape[0], self.roi_shape[1]), dtype=self.image_dtype
         )

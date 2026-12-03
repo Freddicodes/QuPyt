@@ -277,7 +277,9 @@ class DynamicDeviceHandler(DeviceHandler):
                         device["sweep_lists"][parameter][channel] = value_range
 
     @validate_call
-    def _coerce_input_shape_dynamic(self, arg: DynamicParameterInput):
+    def _coerce_input_shape_dynamic(
+        self, arg: DynamicParameterInput
+    ) -> list[tuple[str, list[float | int]]]:
         """
         Use pydantic to enforce correct type.
         Based on this parse the input into a defined type of:

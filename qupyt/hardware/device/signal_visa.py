@@ -136,7 +136,7 @@ class RigolSignalSource(VisaSignalSource, PhaseMixin, device_types=("Rigol",)):
     @validate_call
     @coerce_device_config_shape
     @loop_inputs
-    def _set_gate_mode(self, mode):
+    def _set_gate_mode(self, mode: ParameterInput) -> None:
         valids = ["off", "gate"]
         channel, mode = mode
         if mode.lower() not in valids:

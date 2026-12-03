@@ -185,7 +185,9 @@ class PulseBlaster(Synchroniser, synchroniser_types=("PulseBlaster",)):
         # Configure the core clock frequency (in MHz)
         self._spapi.pb_core_clock(self.samprate)
 
-    def pb_inst_pbonly(self, flags, instruction, instruction_data, pulse_length):
+    def pb_inst_pbonly(
+        self, flags: int, instruction: int, instruction_data: int, pulse_length: float
+    ) -> int:
         """
         Create single instruction to send to the pulse program. It returns a negative number on an error, or the instruction number upon success.
         If the function returns -99, an invalid parameter was passed to the function.

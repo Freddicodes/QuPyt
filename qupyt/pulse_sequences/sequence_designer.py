@@ -204,13 +204,13 @@ class PulseSequence:
 
     def add_pulse(
         self,
-        numseq,
+        numseq: int | tuple[int, int] | list[int],
         start: float,
         duration: float,
         channel: int = 0,
         inputtype: str = "time",
         amplitude: float = 1.0,
-        freq=None,
+        freq: tuple[float, float] | None = None,
     ) -> None:
         """return       analog channel pulse.
         numseq:          which sequence to add the pulse to.

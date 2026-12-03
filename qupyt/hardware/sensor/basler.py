@@ -135,7 +135,7 @@ class BaslerCam(Sensor, sensor_types=("Basler1920",)):
         )
         return arr
 
-    def _set_trigger_line(self, trigger_line):
+    def _set_trigger_line(self, trigger_line: str) -> None:
         self.cam.TriggerSelector.SetValue("FrameStart")
         self.cam.TriggerMode.SetValue("On")
         self.cam.TriggerSource.SetValue(trigger_line)

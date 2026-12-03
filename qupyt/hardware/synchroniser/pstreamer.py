@@ -267,7 +267,7 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
         except AttributeError:
             logger.exception("pulseseqeunce upload failed")
 
-    def check_types(self, pulse_list) -> None:
+    def check_types(self, pulse_list: dict[str, dict[str, dict[str, Any]]]) -> None:
         for channel in pulse_list:
             for pulse, pulse_params in pulse_list[channel].items():
                 for par, par_value in pulse_params.items():

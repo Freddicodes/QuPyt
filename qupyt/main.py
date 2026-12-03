@@ -18,6 +18,7 @@ import yaml
 from watchdog.events import (
     FileClosedEvent,
     FileModifiedEvent,
+    FileSystemEvent,
     PatternMatchingEventHandler,
 )
 from watchdog.observers import Observer
@@ -292,7 +293,7 @@ class WaitingRoomEventHandler(PatternMatchingEventHandler):
         ignore_patterns: list[str] | None = None,
         ignore_directories: bool = False,
         case_sensitive: bool = False,
-    ):
+    ) -> None:
         """
         Initialize the event handler with the specified parameters.
 
@@ -345,7 +346,7 @@ class WaitingRoomEventHandler(PatternMatchingEventHandler):
         sleep(0.1)
         event_thread.set()
 
-    def _on_created(self, event) -> None:
+    def _on_created(self, event: FileSystemEvent) -> None:
         """
         Handle the event when a monitored file is created.
 
@@ -359,7 +360,7 @@ class WaitingRoomEventHandler(PatternMatchingEventHandler):
         sleep(0.1)
         event_thread.set()
 
-    def _on_moved(self, event) -> None:
+    def _on_moved(self, event: FileSystemEvent) -> None:
         """
         Handle the event when a monitored file is moved.
 
