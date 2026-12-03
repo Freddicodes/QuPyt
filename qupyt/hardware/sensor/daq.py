@@ -178,7 +178,7 @@ class DAQ(Sensor, sensor_types=("DAQ",)):
         self.daq_start_trig = start_trig
 
     def _set_max_sampling_rate(self, max_sampling_rate: float) -> None:
-        self.daq_max_sampling_rate = max_sampling_rate
+        self.daq_max_sampling_rate = float(max_sampling_rate)
 
     def _set_apd_input(self, apd_input: str) -> None:
         self.daq_apd_input = apd_input
