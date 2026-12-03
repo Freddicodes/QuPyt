@@ -183,10 +183,10 @@ class GenICamHarvester(Sensor, sensor_types=("EoSense1.1CXP",)):
         data = np.zeros((self.number_measurements, height * width), dtype=np.uint32)
         if synchroniser is not None:
             synchroniser.trigger()
-        for i in range(self.number_measurements):
+        for frame_index in range(self.number_measurements):
             with self.cam.fetch() as buffer:
                 component = buffer.payload.components[0]
-                data[i] = component.data
+                data[frame_index] = component.data
         self.cam.stop()
         end_time_s = time()
         logger.info(

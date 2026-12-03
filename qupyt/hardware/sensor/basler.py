@@ -123,12 +123,12 @@ class BaslerCam(Sensor, sensor_types=("Basler1920",)):
         self.cam.StartGrabbingMax(self.number_measurements)
         if synchroniser is not None:
             synchroniser.trigger()
-        for i in range(self.number_measurements):
+        for frame_index in range(self.number_measurements):
             grab_result = self.cam.RetrieveResult(
                 5000, self._pylon.TimeoutHandling_ThrowException
             )
             frame = np.asarray(grab_result.Array)
-            frames[i] = frame
+            frames[frame_index] = frame
             grab_result.Release()
         end_time_s = time()
         logger.info(

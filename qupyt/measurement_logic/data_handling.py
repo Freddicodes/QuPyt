@@ -176,15 +176,15 @@ class Data(ConfigurationMixin):
         if target_array is None:
             target_array = self.data
         if self.averaging_mode == "sum":
-            for i in range(self.reference_channels):
-                target_array[i, ps_step, dynamic_step] += data[
-                    i :: self.reference_channels
+            for channel_index in range(self.reference_channels):
+                target_array[channel_index, ps_step, dynamic_step] += data[
+                    channel_index :: self.reference_channels
                 ].sum(axis=0)
             # np.save("C:/Users/ge54vec/.qupyt/data", self.data)
         elif self.averaging_mode == "spread":
-            for i in range(self.reference_channels):
-                target_array[i, ps_step, dynamic_step] += data[
-                    i :: self.reference_channels
+            for channel_index in range(self.reference_channels):
+                target_array[channel_index, ps_step, dynamic_step] += data[
+                    channel_index :: self.reference_channels
                 ]
                 # np.save("C:/Users/ge54vec/.qupyt/data", self.data)
 
@@ -198,18 +198,18 @@ class Data(ConfigurationMixin):
         if target_array is None:
             target_array = self.data
         if self.averaging_mode == "sum":
-            for i in range(self.reference_channels):
+            for channel_index in range(self.reference_channels):
                 ndim = data.ndim
-                target_array[i, ps_step, dynamic_step] += (
-                    data[i :: self.reference_channels]
+                target_array[channel_index, ps_step, dynamic_step] += (
+                    data[channel_index :: self.reference_channels]
                     .mean(axis=tuple(range(1, ndim)))
                     .sum(axis=0)
                 )
         elif self.averaging_mode == "spread":
-            for i in range(self.reference_channels):
+            for channel_index in range(self.reference_channels):
                 ndim = data.ndim
-                target_array[i, ps_step, dynamic_step] += (
-                    data[i :: self.reference_channels]
+                target_array[channel_index, ps_step, dynamic_step] += (
+                    data[channel_index :: self.reference_channels]
                     .mean(axis=tuple(range(1, ndim)))
                     .reshape(-1, 1)
                 )

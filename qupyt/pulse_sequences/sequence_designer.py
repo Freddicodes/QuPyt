@@ -126,7 +126,7 @@ class PulseSequenceYaml:
                         channel=mapped_channel,
                         inputtype="time",
                         amplitude=float(pulse["amplitude"]),
-                        freq=(float(pulse["frequency"]), float(pulse["phase"])),
+                        frequency_and_phase=(float(pulse["frequency"]), float(pulse["phase"])),
                     )
         pulse_sequence.flag_channels = pickle.dumps(flag_channels)
         pulse_sequence.sequencer = sequencing_repeats
@@ -181,7 +181,7 @@ class PulseSequence:
         channel: int = 0,
         inputtype: str = "time",
         amplitude: float = 1.0,
-        freq: tuple[float, float] | None = None,
+        frequency_and_phase: tuple[float, float] | None = None,
     ) -> None:
         """return       analog channel pulse.
         sequence_index:  which sequence to add the pulse to.
@@ -196,8 +196,8 @@ class PulseSequence:
         else:
             logger.info("Interpreting input as number of sampling points!")
 
-        if freq is not None:
-            frequency, phase = freq
+        if frequency_and_phase is not None:
+            frequency, phase = frequency_and_phase
             frequency *= 10**-6
             waveform = np.cos(
                 2 * np.pi * frequency * self.time_us[int(start) : int(start + duration)]

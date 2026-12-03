@@ -124,9 +124,7 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
             rounded_end_ns = math.floor(end_ns + 0.5)
 
             if rounded_start_ns != start_ns or rounded_end_ns != end_ns:
-                logger.warning(
-                    "Warning: Sampling unit is 1ns. Time values are being rounded."
-                )
+                logger.warning("Sampling unit is 1 ns. Time values are being rounded.")
             start_ns = rounded_start_ns
             length_ns = rounded_end_ns - rounded_start_ns
 
@@ -146,8 +144,9 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
                 .get("frequency")
             )
             if frequency != 0:
-                logger.warning(
-                    "Warning: Frequency different than 0. This programm does not support analog signals. Set frequency to 0."
+                logger.error(
+                    "Frequency different than 0. This program does not support "
+                    "analog signals. Set frequency to 0."
                 )
                 raise PulseSequenceError
 
@@ -157,8 +156,9 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
                 .get("amplitude")
             )
             if amplitude != 1 or amplitude is None:
-                logger.warning(
-                    "Warning: Amplitude of the pulse different than 1 (can only be 0 or 1). This programm does not support analog signals. Set amplitude to 1."
+                logger.error(
+                    "Amplitude of the pulse different than 1 (can only be 0 or 1). "
+                    "This program does not support analog signals. Set amplitude to 1."
                 )
                 raise PulseSequenceError
 
@@ -168,8 +168,9 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
                 .get("phase")
             )
             if phase != 0:
-                logger.warning(
-                    "Warning: Phase of the pulse different than 0. This programm does not support analog signals. Set amplitude to 1."
+                logger.error(
+                    "Phase of the pulse different than 0. This program does not "
+                    "support analog signals. Set phase to 0."
                 )
                 raise PulseSequenceError
 

@@ -65,7 +65,7 @@ class MockGenerator(Synchroniser, synchroniser_types=("MockSynchroniser",)):
                 total_duration = float(total_duration_unparsed) * 1e3 # in ns
                 if total_duration - round(total_duration) != 0:
                     logger.warning(
-                        "Warning: The total duration is not multiple of the sampling time and is being rounded!"
+                        "The total duration is not a multiple of the sampling time and is rounded"
                     )
                     self.total_duration = int(round(total_duration))
                 else:
