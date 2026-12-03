@@ -368,13 +368,20 @@ class PulseBlasterSequence:
         raise ValueError(f'No event {event}, options are "up" or "down"')
 
     def _compute_channel_bits(self) -> None:
+        # Count open pulses per channel; a channel is on while its count > 0,
+        # so overlapping pulses on one channel do not carry into other bits.
+        on_count: dict[str, int] = {}
         for i, _ in enumerate(self.event_durations):
-            prev_val = self.channel_bits[-1] if self.channel_bits else 0
+            channel = self.event_channel[i]
+            on_count[channel] = on_count.get(channel, 0) + self._event_to_sign(self.events[i])
             self.channel_bits.append(
-                prev_val
-                + 2 ** (self.channel_mapping[self.event_channel[i]])
-                * self._event_to_sign(self.events[i])
+                sum(
+                    2 ** self.channel_mapping[channel_name]
+                    for channel_name, count in on_count.items()
+                    if count > 0
+                )
             )
+
         if self.event_times[0] != 0:
             self.channel_bits.insert(0, 0)
             self.event_durations.insert(0, self.event_times[0])
