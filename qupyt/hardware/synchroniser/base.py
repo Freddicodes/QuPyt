@@ -77,30 +77,29 @@ class Synchroniser(ABC, ConfigurationMixin):
     ``synchroniser_types`` class keyword and are created with
     :meth:`create`.
 
-    Notes
-    -----
-    Configure the synchroniser with the ``configuration`` constructor
-    argument; its attributes are not meant to be set directly.
+    Note:
+        Configure the synchroniser with the ``configuration`` constructor
+        argument; its attributes are not meant to be set directly.
 
-    Parameters
-    ----------
-    configuration : dict
-        Configuration dictionary. Keys will be used
-        to select setter methods from an attribute map dictionary to set
-        associated values.
+    Args:
+        configuration: Configuration dictionary. Keys will be used to select
+            setter methods from an attribute map dictionary to set associated
+            values.
 
-        Possible configuration values:
-          - **address** (str): Address used to open a connection to the device.
-            For VISA devices this could for example be: "TCPIP::<ipaddress>::INSTR".
+            Possible configuration values:
 
-        Concrete synchroniser classes may have additional configuration values.
-    channel_mapping : dict
-        Matches channel descriptors to ports
-        on the device.
+            - **address** (str): Address used to open a connection to the
+              device. For VISA devices this could for example be:
+              "TCPIP::<ipaddress>::INSTR".
 
-    Examples
-    --------
-    >>> sync = Synchroniser.create('TekAWG', {'address': 'TCPIP::ipaddress::INSTR'}, {'LASER': 1, 'READ': 2})
+            Concrete synchroniser classes may have additional configuration
+            values.
+        channel_mapping: Matches channel descriptors to ports on the device.
+
+    Examples:
+        >>> sync = Synchroniser.create(
+        ...     'TekAWG', {'address': 'TCPIP::ipaddress::INSTR'}, {'LASER': 1, 'READ': 2}
+        ... )
     """
 
     _registry: ClassVar[dict[str, type[Synchroniser]]] = {}
@@ -141,12 +140,9 @@ class Synchroniser(ABC, ConfigurationMixin):
         ``_update_from_configuration`` once their own setters are in the
         ``attribute_map``.
 
-        Parameters
-        ----------
-        configuration : dict | None
-            Configuration parameters (may be ``None``).
-        channel_mapping : dict
-            Matches channel descriptors to ports on the device.
+        Args:
+            configuration: Configuration parameters (may be ``None``).
+            channel_mapping: Matches channel descriptors to ports on the device.
         """
         self.address: str
         self.channel_mapping = channel_mapping
@@ -165,24 +161,17 @@ class Synchroniser(ABC, ConfigurationMixin):
     ) -> Synchroniser:
         """Create and configure a registered synchroniser.
 
-        Parameters
-        ----------
-        synchroniser_type : str
-            Registered name, e.g. ``'TekAWG'``.
-        configuration : dict | None
-            Configuration parameters for the synchroniser.
-        channel_mapping : dict
-            Matches channel descriptors to ports on the device.
+        Args:
+            synchroniser_type: Registered name, e.g. ``'TekAWG'``.
+            configuration: Configuration parameters for the synchroniser.
+            channel_mapping: Matches channel descriptors to ports on the device.
 
-        Returns
-        -------
-        Synchroniser
+        Returns:
             Instance of the requested synchroniser.
 
-        Raises
-        ------
-        UnknownSynchroniserError
-            if no synchroniser is registered under that name.
+        Raises:
+            UnknownSynchroniserError: If no synchroniser is registered under
+                that name.
         """
         try:
             synchroniser_cls = cls._registry[synchroniser_type]
@@ -199,9 +188,7 @@ class Synchroniser(ABC, ConfigurationMixin):
     def available(cls) -> list[str]:
         """Return all registered synchroniser names, sorted.
 
-        Returns
-        -------
-        list[str]
+        Returns:
             All registered synchroniser names, sorted.
         """
         return sorted(cls._registry)
@@ -217,10 +204,8 @@ class Synchroniser(ABC, ConfigurationMixin):
     def load_sequence(self, ps_yaml_file: Path) -> None:
         """Load the YAML formatted pulse sequence ``ps_yaml_file`` (for the current pulse sequence step, ``sequence_<n>.yaml`` in the sequence directory), translate it to the synchroniser's format and upload it.
 
-        Parameters
-        ----------
-        ps_yaml_file : Path
-            Path of the pulse sequence YAML file.
+        Args:
+            ps_yaml_file: Path of the pulse sequence YAML file.
         """
 
     @abstractmethod

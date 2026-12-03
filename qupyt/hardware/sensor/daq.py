@@ -21,36 +21,37 @@ class DAQ(Sensor, sensor_types=("DAQ",)):
     It specifically focusses on devices that use the
     `nidaqmx <https://github.com/ni/nidaqmx-python/>`_ library.
 
-    Arguments:
-        - **configuration** (dict): Configuration dictionary. Keys will be used
-          to select setter methods from an attribute map dicionary to set
-          associated values.
+    Args:
+        configuration: Configuration dictionary. Keys will be used
+            to select setter methods from an attribute map dicionary to set
+            associated values.
 
-          Possible configuration values:
-            - **number_measurements** (int, even): HeliCam overwrites
-              the base :class:`Sensor` class's
-              set_number_measurements logic, because every frame produced
-              by the heliCam C3 contains two sub frames. We reshape this nested
-              frame structure into a flat array of frames in accordance to all
-              other camers. However, this implied that internally, the
-              configuration for the number of frames works slighly differently.
-            - **min_voltage** (float): Mininmum voltage level for the DAQ to digitise.
-              For the specific range of your device please consult your manual.
-            - **max_voltage** (float): Maximum voltage level for the DAQ to digitise.
-              For the specific range of your device please consult your manual.
-            - **apd_input** (str): Descriptor of the device and input port to use.
-              Default is "Dev3/ai0". The Dev3 part is negotiated when you plug in
-              your device. Please consult e.g. the NI software to find this value.
-              the "ai0" selects the channel on your device which you will read from.
-            - **sample_clk** (str): Selects the channel on the DAQ board used to
-              time acquisition. e.g. (default) "PFI1". PFI stands for Programmable
-              Function Interface.
-            - **start_trig** (str): Selects the channel on the DAQ board to recieve
-              a trigger to start the measurement process ('default "PFI0").
-            - **max_samp_rate** (float): Sets the max sampling rate of the DAQ device.
+            Possible configuration values:
 
-          Note that these configuration attributes extend those from the
-          :class:`Sensor` base class.
+              - **number_measurements** (int, even): HeliCam overwrites
+                the base :class:`Sensor` class's
+                set_number_measurements logic, because every frame produced
+                by the heliCam C3 contains two sub frames. We reshape this nested
+                frame structure into a flat array of frames in accordance to all
+                other camers. However, this implied that internally, the
+                configuration for the number of frames works slighly differently.
+              - **min_voltage** (float): Mininmum voltage level for the DAQ to digitise.
+                For the specific range of your device please consult your manual.
+              - **max_voltage** (float): Maximum voltage level for the DAQ to digitise.
+                For the specific range of your device please consult your manual.
+              - **apd_input** (str): Descriptor of the device and input port to use.
+                Default is "Dev3/ai0". The Dev3 part is negotiated when you plug in
+                your device. Please consult e.g. the NI software to find this value.
+                the "ai0" selects the channel on your device which you will read from.
+              - **sample_clk** (str): Selects the channel on the DAQ board used to
+                time acquisition. e.g. (default) "PFI1". PFI stands for Programmable
+                Function Interface.
+              - **start_trig** (str): Selects the channel on the DAQ board to recieve
+                a trigger to start the measurement process ('default "PFI0").
+              - **max_samp_rate** (float): Sets the max sampling rate of the DAQ device.
+
+            Note that these configuration attributes extend those from the
+            :class:`Sensor` base class.
     """
 
     def __init__(self, configuration: dict[str, Any]) -> None:

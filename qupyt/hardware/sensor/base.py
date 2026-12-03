@@ -20,36 +20,35 @@ class Sensor(ABC, ConfigurationMixin):
     All sensors implemented in QuPyt should inherit from this class. This helps
     ensure compliance with the sensor API.
 
-    Notes
-    -----
-    The attributes listed below are never explicitly set by the user.
-    Please use the ``configuration`` constructor argument to configure the sensor.
+    Note:
+        The attributes listed below are never explicitly set by the user.
+        Please use the ``configuration`` constructor argument to configure the
+        sensor.
 
-    Parameters
-    ----------
-    configuration : dict
-        Configuration dictionary. Keys will be used
-        to select setter methods from an attribute map dictionary to set
-        associated values.
+    Args:
+        configuration: Configuration dictionary. Keys will be used to select
+            setter methods from an attribute map dictionary to set associated
+            values.
 
-        Possible configuration values:
-          - **number_measurements** (int, even): Set the number of
-            images or measurements the sensor will acquire in one go.
+            Possible configuration values:
 
-        Concrete sensor classes may have additional configuration values.
+            - **number_measurements** (int, even): Set the number of
+              images or measurements the sensor will acquire in one go.
 
-    Attributes
-    ----------
-        - **roi_shape** (list[int]): Specifies the shape (Region Of Interest)
-          that's read out from the sensor. This attribute is present to
-          communicate the sensor dimensions to other parts of the code.
-          It should not be actively set by the user.
-          Check the configuration options for the individual sensors.
-        - **target_data_type** (numpy dtype or name, e.g. ``"uint16"``): Datatype returned by the sensor.
-          It should match or at least be compatible with the datatype of the
-          data container. Not settable for all sensors.
-        - **number_measurements** (int): Set by the number_measurements
-          attribute in the configuration dict.
+            Concrete sensor classes may have additional configuration values.
+
+    Attributes:
+        roi_shape: Specifies the shape (Region Of Interest) that's read out
+            from the sensor. This attribute is present to communicate the
+            sensor dimensions to other parts of the code. It should not be
+            actively set by the user. Check the configuration options for the
+            individual sensors.
+        target_data_type: Datatype returned by the sensor (numpy dtype or
+            name, e.g. ``"uint16"``). It should match or at least be compatible
+            with the datatype of the data container. Not settable for all
+            sensors.
+        number_measurements: Set by the number_measurements attribute in the
+            configuration dict.
     """
 
     _registry: ClassVar[dict[str, type[Sensor]]] = {}
@@ -96,22 +95,15 @@ class Sensor(ABC, ConfigurationMixin):
     def create(cls, sensor_type: str, configuration: dict[str, Any] | None) -> Sensor:
         """Create and configure a registered sensor.
 
-        Parameters
-        ----------
-        sensor_type : str
-            Registered name, e.g. ``'MockCam'``.
-        configuration : dict | None
-            Configuration parameters for the sensor.
+        Args:
+            sensor_type: Registered name, e.g. ``'MockCam'``.
+            configuration: Configuration parameters for the sensor.
 
-        Returns
-        -------
-        Sensor
+        Returns:
             Instance of the requested sensor.
 
-        Raises
-        ------
-        UnknownSensorError
-            if no sensor is registered under that name.
+        Raises:
+            UnknownSensorError: If no sensor is registered under that name.
         """
         try:
             sensor_cls = cls._registry[sensor_type]
@@ -128,9 +120,7 @@ class Sensor(ABC, ConfigurationMixin):
     def available(cls) -> list[str]:
         """Return all registered sensor names, sorted.
 
-        Returns
-        -------
-        list[str]
+        Returns:
             All registered sensor names, sorted.
         """
         return sorted(cls._registry)
@@ -146,16 +136,13 @@ class Sensor(ABC, ConfigurationMixin):
     def acquire_data(self, synchroniser: Synchroniser | None = None) -> np.ndarray:
         r"""Return measurements in an array of shape [self.number_measurements, \*self.roi_shape].
 
-        Parameters
-        ----------
-        synchroniser : Optional[Synchroniser]
-            Synchronisers instance.
-            Sensor and Synchroniser are in most cases the devices that
-            need the most amount of configuration. To avoid problems
-            with one device being ready first, the synchronisers
-            is prepared first. Next the sensor is made ready. Once
-            ready, the sensor sends a trigger signal to the
-            synchronisers to kick off the measurement.
+        Args:
+            synchroniser: Synchroniser instance. Sensor and synchroniser are in
+                most cases the devices that need the most configuration. To
+                avoid problems with one device being ready first, the
+                synchroniser is prepared first. Next the sensor is made ready.
+                Once ready, the sensor sends a trigger signal to the
+                synchroniser to kick off the measurement.
         """
 
     @abstractmethod

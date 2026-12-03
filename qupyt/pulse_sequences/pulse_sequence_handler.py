@@ -22,12 +22,13 @@ class UserPulseSeqProtocol(Protocol):
 
     def generate_sequence(self, params: dict[str, Any]) -> dict[str | Any] | None:
         """
-        :param params: Input to pass the parameters needed
-         to constuct the pulse sequence.
-        :type params: dict[str, any]
-        :return: Either returns a dictionary with updated, or dependent
-         parameters, or None.
-        :rtype: "dict[str, any] | None"
+        Args:
+            params: Input to pass the parameters needed to constuct the pulse
+                sequence.
+
+        Returns:
+            Either returns a dictionary with updated, or dependent parameters,
+            or None.
         """
 
 
@@ -72,10 +73,9 @@ def update_params_dict(
     Update the parameters dictonary. This is done via recursion to reach
     nested parameter dicts without overwriting the full config.
 
-    :param params: Full configuration dictionary to be updated.
-    :type param: dict[str, Any]
-    :param update_params: dictionary with the values to be updated.
-    :type update_params: dict[str, Any]
+    Args:
+        params: Full configuration dictionary to be updated.
+        update_params: dictionary with the values to be updated.
     """
     if update_params is None:
         return params

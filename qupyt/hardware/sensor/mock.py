@@ -17,21 +17,20 @@ class MockCam(Sensor, sensor_types=("MockCam",)):
     sleep or return noise.
     This is the mock variant of a sensor.
 
-    Arguments:
-        - **configuration** (dict): Configuration dictionary. Keys will be used
-          to select setter methods from an attribute map dicionary to set
-          associated values.
+    Args:
+        configuration: Configuration dictionary. Keys will be used
+            to select setter methods from an attribute map dicionary to set
+            associated values.
 
-          Possible configuration values:
-            - **image_roi** (list[int]): Region Of Interest of the sensor in
-              the following format: [height, width, x_offset, y_offset].
-              The roi_shape attribute of the :class:`Sensor` base class will
-              be derived from this.
+            Possible configuration values:
 
-          Possible configuration values:
+              - **image_roi** (list[int]): Region Of Interest of the sensor in
+                the following format: [height, width, x_offset, y_offset].
+                The roi_shape attribute of the :class:`Sensor` base class will
+                be derived from this.
 
-          Note that these configuration attributes extend those from the
-          :class:`Sensor` base class.
+            Note that these configuration attributes extend those from the
+            :class:`Sensor` base class.
     """
 
     def __init__(self, configuration: dict[str, Any]) -> None:

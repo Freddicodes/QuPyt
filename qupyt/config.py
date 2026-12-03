@@ -121,15 +121,11 @@ _settings: Settings | None = None
 def load_settings(argv: list[str] | None = None) -> Settings:
     """Read the settings from all sources and make them the active settings.
 
-    Parameters
-    ----------
-    argv : list[str] | None
-        Command line arguments without the program name. ``None`` reads
-        ``sys.argv[1:]``.
+    Args:
+        argv: Command line arguments without the program name. ``None`` reads
+            ``sys.argv[1:]``.
 
-    Returns
-    -------
-    Settings
+    Returns:
         The loaded settings, also returned by :func:`get_settings` from now on.
     """
     global _settings

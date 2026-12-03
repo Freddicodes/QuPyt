@@ -29,30 +29,31 @@ class HeliCam(Sensor, sensor_types=("HeliC3",)):
     This class focusses on the implementation of their heliCam C3 and its
     raw readout mode.
 
-    Arguments:
-        - **configuration** (dict): Configuration dictionary. Keys will be used
-          to select setter methods from an attribute map dicionary to set
-          associated values.
+    Args:
+        configuration: Configuration dictionary. Keys will be used
+            to select setter methods from an attribute map dicionary to set
+            associated values.
 
-          Possible configuration values:
-            - **exposure_time** (int/float, µs): This value will get converted
-              to heliCam clock cycles. While float values are possible, and may
-              provide more fine grained controll, the number of clock cycles will
-              be rounded. Therefore, I advise to stick with integer values.
-            - **SensNavM2** (list[int]): This is a special parameter used in
-              Heliotis cameras. This parameters must be set, as it is vital to
-              the operation of the camera. However, we refer to Helioti's
-              documentation for the parameters explanation.
-            - **number_measurements** (int, even): HeliCam overwrites
-              the base :class:`Sensor` class's
-              set_number_measurements logic, because every frame produced
-              by the heliCam C3 contains two sub frames. We reshape this nested
-              frame structure into a flat array of frames in accordance to all
-              other camers. However, this implied that internally, the
-              configuration for the number of frames works slighly differently.
+            Possible configuration values:
 
-          Note that these configuration attributes extend those from the
-          :class:`Sensor` base class.
+              - **exposure_time** (int/float, µs): This value will get converted
+                to heliCam clock cycles. While float values are possible, and may
+                provide more fine grained controll, the number of clock cycles will
+                be rounded. Therefore, I advise to stick with integer values.
+              - **SensNavM2** (list[int]): This is a special parameter used in
+                Heliotis cameras. This parameters must be set, as it is vital to
+                the operation of the camera. However, we refer to Helioti's
+                documentation for the parameters explanation.
+              - **number_measurements** (int, even): HeliCam overwrites
+                the base :class:`Sensor` class's
+                set_number_measurements logic, because every frame produced
+                by the heliCam C3 contains two sub frames. We reshape this nested
+                frame structure into a flat array of frames in accordance to all
+                other camers. However, this implied that internally, the
+                configuration for the number of frames works slighly differently.
+
+            Note that these configuration attributes extend those from the
+            :class:`Sensor` base class.
     """
 
     def __init__(self, configuration: dict[str, Any]) -> None:

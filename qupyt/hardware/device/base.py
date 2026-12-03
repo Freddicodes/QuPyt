@@ -37,17 +37,14 @@ class Device(ABC, ConfigurationMixin):
 
         device = Device.create("Mock", "some-address", {"frequency": 2.87e9})
 
-    Notes
-    -----
-    Configure the device with the ``configuration`` constructor argument;
-    its attributes are not meant to be set directly.
+    Note:
+        Configure the device with the ``configuration`` constructor argument;
+        its attributes are not meant to be set directly.
 
-    Parameters
-    ----------
-    configuration : dict | None
-        Configuration dictionary. Keys
-        select setter methods from the ``attribute_map``. It is only stored
-        here; it is applied by :meth:`set_values`.
+    Args:
+        configuration: Configuration dictionary. Keys select setter methods
+            from the ``attribute_map``. It is only stored here; it is applied
+            by :meth:`set_values`.
     """
 
     _registry: ClassVar[dict[str, type[Device]]] = {}
@@ -92,26 +89,18 @@ class Device(ABC, ConfigurationMixin):
         The configuration is stored, not yet applied; call :meth:`set_values`
         for that.
 
-        Parameters
-        ----------
-        device_type : str
-            Registered name, e.g. ``'Mock'`` or ``'SMA'``.
-        address : str
-            Address used to connect to the device, e.g.
-            ``'TCPIP::<ip>::INSTR'`` or a serial port.
-        configuration : dict
-            Configuration parameters for the device.
-            Provided keys need to match the device's ``attribute_map``.
+        Args:
+            device_type: Registered name, e.g. ``'Mock'`` or ``'SMA'``.
+            address: Address used to connect to the device, e.g.
+                ``'TCPIP::<ip>::INSTR'`` or a serial port.
+            configuration: Configuration parameters for the device.
+                Provided keys need to match the device's ``attribute_map``.
 
-        Returns
-        -------
-        Device
+        Returns:
             Instance of the requested device.
 
-        Raises
-        ------
-        UnknownDeviceError
-            if no device is registered under that name.
+        Raises:
+            UnknownDeviceError: If no device is registered under that name.
         """
         try:
             device_cls = cls._registry[device_type]
@@ -128,9 +117,7 @@ class Device(ABC, ConfigurationMixin):
     def available(cls) -> list[str]:
         """Return all registered device names, sorted.
 
-        Returns
-        -------
-        list[str]
+        Returns:
             All registered device names, sorted.
         """
         return sorted(cls._registry)
@@ -145,18 +132,12 @@ class Device(ABC, ConfigurationMixin):
         different constructor override this method, e.g. the VISA signal
         sources also need the ``device_type``.
 
-        Parameters
-        ----------
-        device_type : str
-            Registered name the device was requested with.
-        address : str
-            Address used to connect to the device.
-        configuration : dict
-            Configuration parameters for the device.
+        Args:
+            device_type: Registered name the device was requested with.
+            address: Address used to connect to the device.
+            configuration: Configuration parameters for the device.
 
-        Returns
-        -------
-        Device
+        Returns:
             Instance of ``cls``.
         """
         # mypy only knows Device.__init__(configuration); the concrete
@@ -169,10 +150,8 @@ class Device(ABC, ConfigurationMixin):
         Every key calls its setter from the ``attribute_map``. Keys that are
         not in the configuration are left unchanged.
 
-        Raises
-        ------
-        KeyError
-            if a key is not in the ``attribute_map``.
+        Raises:
+            KeyError: If a key is not in the ``attribute_map``.
         """
         if self.configuration is not None:
             self._update_from_configuration(self.configuration)
@@ -182,10 +161,8 @@ class Device(ABC, ConfigurationMixin):
 
         Nothing is sent to the device until :meth:`set_values` is called.
 
-        Parameters
-        ----------
-        config : dict
-            The new configuration.
+        Args:
+            config: The new configuration.
         """
         self.configuration = config
 

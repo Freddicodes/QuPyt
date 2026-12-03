@@ -44,27 +44,20 @@ class KonradKD300060000(PowerSupply, device_types=("KonradKD3000", "KonradKD6000
     """
     Konrad power supply controlled via a serial connection.
 
-    Parameters
-    ----------
-    address : str
-        Serial port of the power supply, e.g.
-        ``'/dev/tty.usbserial-1'`` or ``'COM3'``.
-    configuration : dict | None
-        Configuration dictionary, see
-        :class:`PowerSupply`.
+    Args:
+        address: Serial port of the power supply, e.g.
+            ``'/dev/tty.usbserial-1'`` or ``'COM3'``.
+        configuration: Configuration dictionary, see :class:`PowerSupply`.
 
-    Attributes
-    ----------
-        - **instance** (serial.Serial): The open serial connection.
+    Attributes:
+        instance: The open serial connection.
     """
 
     def __init__(self, address: str, configuration: dict[str, Any] | None) -> None:
         """Open the serial connection to the power supply.
 
-        Raises
-        ------
-        serial.SerialException
-            if the port cannot be opened.
+        Raises:
+            serial.SerialException: If the port cannot be opened.
         """
         with install_hint("konrad"):
             import serial

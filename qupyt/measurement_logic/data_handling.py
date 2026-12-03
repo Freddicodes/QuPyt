@@ -218,10 +218,10 @@ class Data(ConfigurationMixin):
     ) -> None:
         """
         Save data (without metadata) to a .npy file.
-        :param filename: Name of the resulting data file.
-         During normal usage as part of QuPyt, this will be assigned by the
-         main measurement loop.
-        :type filename: str
+
+        Args:
+            filename: Name of the resulting data file. During normal usage as
+                part of QuPyt, this will be assigned by the main measurement loop.
         """
         if source_data is None:
             source_data = self.data

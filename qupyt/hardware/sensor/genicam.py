@@ -26,22 +26,23 @@ class GenICamHarvester(Sensor, sensor_types=("EoSense1.1CXP",)):
     Check the recommendations `here <https://github.com/genicam/harvesters>`_
     or get it from your GenICam compliant camera manufacturer.
 
-    Arguments:
-        - **configuration** (dict): Configuration dictionary. Keys will be used
-          to select setter methods from an attribute map dicionary to set
-          associated values.
+    Args:
+        configuration: Configuration dictionary. Keys will be used
+            to select setter methods from an attribute map dicionary to set
+            associated values.
 
-          Possible configuration values:
-            - **exposure_time** (int, µs)
-            - **image_roi** (list[int]): Region Of Interest of the sensor in
-              the following format: [height, width, x_offset, y_offset].
-              The roi_shape attribute of the :class:`Sensor` base class will
-              be derived from this.
-            - **GenTL_producer_cti** (string): Path to the GenTL producer (cti)
-              file on your computer.
+            Possible configuration values:
 
-          Note that these configuration attributes extend those from the
-          :class:`Sensor` base class.
+              - **exposure_time** (int, µs)
+              - **image_roi** (list[int]): Region Of Interest of the sensor in
+                the following format: [height, width, x_offset, y_offset].
+                The roi_shape attribute of the :class:`Sensor` base class will
+                be derived from this.
+              - **GenTL_producer_cti** (string): Path to the GenTL producer (cti)
+                file on your computer.
+
+            Note that these configuration attributes extend those from the
+            :class:`Sensor` base class.
 
     Note:
         Currently this class preconfigures the following:
@@ -51,8 +52,9 @@ class GenICamHarvester(Sensor, sensor_types=("EoSense1.1CXP",)):
           - **trigger_source**: Line0
           - **trigger_mode**: FrameStart
 
-    Raises (__init__):
-        - **FileNotFoundError**
+    Raises:
+        FileNotFoundError: Raised by ``__init__`` if the GenTL producer
+            file is not found.
     """
 
     def __init__(self, configuration: dict[str, Any]) -> None:

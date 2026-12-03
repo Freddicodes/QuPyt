@@ -28,33 +28,33 @@ class GenICamPhantom(Sensor, sensor_types=("PhantomS710",)):
         You will need to install the egrabber software and the egrabber python
         wheel provided on the Euresys website for this class to work.
 
-    Arguments:
-        - **configuration** (dict): Configuration dictionary. Keys will be used
-          to select setter methods from an attribute map dicionary to set
-          associated values.
+    Args:
+        configuration: Configuration dictionary. Keys will be used
+            to select setter methods from an attribute map dicionary to set
+            associated values.
 
-          Possible configuration values:
-            - **exposure_time** (int, µs)
-            - **image_roi** (list[int]):
-              Region Of Interest of the sensor in
-              the following format: [height, width, x_offset, y_offset]. The roi_shape attribute of the :class:`Sensor` base class will
-              be derived from this. The Phantom S710 only supports size adjustment with height (32 to 800 in steps of 8)
-              and width (128 to 1280 in steps of 128), but does not support a ROI that is off-center
-              (thus ignoring these input values). The offset input is kept nevertheless to keep it structurally alike other camera inputs.
-            - **pixel_bits** (string): Sets number of bits per pixel.
-              E.g. 'Mono8', 'Mono12' or 'Mono16'.
-              Note that we currently do not support the "bayer" pixel format.
-            - **trigger_mode** (string): Sets camera in triggered mode.
-              ['On', 'on', 'ON', 'Off', 'off', "OFF"]
-            - **trigger_source** (string): Sets input for the camera trigger.
-              E.g. 'GPIO0', 'GPIO1'
+            Possible configuration values:
 
-          Note that these configuration attributes extend those from the
-          :class:`Sensor` base class.
+              - **exposure_time** (int, µs)
+              - **image_roi** (list[int]):
+                Region Of Interest of the sensor in
+                the following format: [height, width, x_offset, y_offset]. The roi_shape attribute of the :class:`Sensor` base class will
+                be derived from this. The Phantom S710 only supports size adjustment with height (32 to 800 in steps of 8)
+                and width (128 to 1280 in steps of 128), but does not support a ROI that is off-center
+                (thus ignoring these input values). The offset input is kept nevertheless to keep it structurally alike other camera inputs.
+              - **pixel_bits** (string): Sets number of bits per pixel.
+                E.g. 'Mono8', 'Mono12' or 'Mono16'.
+                Note that we currently do not support the "bayer" pixel format.
+              - **trigger_mode** (string): Sets camera in triggered mode.
+                ['On', 'on', 'ON', 'Off', 'off', "OFF"]
+              - **trigger_source** (string): Sets input for the camera trigger.
+                E.g. 'GPIO0', 'GPIO1'
 
-    Raises (__init__):
+            Note that these configuration attributes extend those from the
+            :class:`Sensor` base class.
 
-        - ConfigurationError
+    Raises:
+        ConfigurationError: Raised by ``__init__`` for an invalid configuration.
     """
 
     def __init__(self, configuration: dict[str, Any]) -> None:

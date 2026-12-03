@@ -84,13 +84,11 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
 
     def writeDigSeq(self, channel_key: str) -> list[tuple[int, int]]:
         """
-        Parameters
-        ----------
-        channel_key : str
-            channel_key of the pulse to be written (LASER, MW or READ)
-
         Recieves a dictionary of pulses and returns sequence for the
         PulseStreamer of the given channel: LASER, MW or READ.
+
+        Args:
+            channel_key: channel_key of the pulse to be written (LASER, MW or READ)
         """
         self.channel_key = channel_key
         self.seq = []  # sequence of the channel

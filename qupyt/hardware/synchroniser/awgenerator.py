@@ -696,9 +696,8 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
         uploaded to the AWG. This can be very usefull to verify, that
         the upload worked as expected.
 
-        :param wavename: Identifier of the
-         uploaded sequence block to query and plot.
-        :type wavename: str
+        Args:
+            wavename: Identifier of the uploaded sequence block to query and plot.
         """
         with install_hint("tekawg"):
             import matplotlib.pyplot as plt

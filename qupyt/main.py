@@ -102,8 +102,8 @@ def _write_status(status: str) -> None:
     On Windows the replace fails while a reader has the file open, so it is
     retried up to 10 times, 0.1 s apart.
 
-    :param status: Status to write, ``"busy"`` or ``"ready"``.
-    :type status: str
+    Args:
+        status: Status to write, ``"busy"`` or ``"ready"``.
     """
     status_file = get_settings().home_dir / "status.txt"
     tmp_file = status_file.with_name("status.txt.tmp")
@@ -124,8 +124,9 @@ def _set_busy() -> None:
     """
     Mark QuPyt as busy: a measurement is being prepared or running.
 
-    :raises PermissionError: If ``status.txt`` cannot be replaced, see
-     :func:`_write_status`.
+    Raises:
+        PermissionError: If ``status.txt`` cannot be replaced, see
+            :func:`_write_status`.
     """
     _write_status("busy")
 
@@ -135,8 +136,9 @@ def _set_ready() -> None:
     Mark QuPyt as ready: no measurement is running and new instruction
     files are accepted.
 
-    :raises PermissionError: If ``status.txt`` cannot be replaced, see
-     :func:`_write_status`.
+    Raises:
+        PermissionError: If ``status.txt`` cannot be replaced, see
+            :func:`_write_status`.
     """
     _write_status("ready")
 
@@ -174,9 +176,12 @@ def _ensure_same_values_for_loop_and_data(params: dict[str, Any]) -> None:
     steps as zeros. Call this after the pulse sequence parameters are merged
     and before any hardware is opened.
 
-    :param params: Instruction file parameters.
-    :raises KeyError: If ``dynamic_steps`` or ``data.dynamic_steps`` is missing.
-    :raises ValueError: If a loop and data step count differ.
+    Args:
+        params: Instruction file parameters.
+
+    Raises:
+        KeyError: If ``dynamic_steps`` or ``data.dynamic_steps`` is missing.
+        ValueError: If a loop and data step count differ.
     """
     data_config = params["data"]
 

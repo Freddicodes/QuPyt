@@ -26,26 +26,27 @@ class BaslerCam(Sensor, sensor_types=("Basler1920",)):
     `pylon <https://www.baslerweb.com/en/products/basler-pylon-camera-software-suite/>`_
     from their website.
 
-    Arguments:
-        - **configuration** (dict): Configuration dictionary. Keys will be used
-          to select setter methods from an attribute map dicionary to set
-          associated values.
+    Args:
+        configuration: Configuration dictionary. Keys will be used
+            to select setter methods from an attribute map dicionary to set
+            associated values.
 
-          Possible configuration values:
-            - **exposure_time** (int, µs)
-            - **image_roi** (list[int]): Region Of Interest of the sensor in
-              the following format: [height, width, x_offset, y_offset].
-              The roi_shape attribute of the :class:`Sensor` base class will
-              be derived from this.
-            - **binning_horizontal** (string): Options typically are 1, 2, 3 or 4.
-              However, this might depend on your specific camera model.
-            - **binning_vertical** (string): Options are typically 1, 2, 3 or 4.
-              However, this might depend on your specific camera model.
-            - **binning_mode_horizontal** (string): Options are `'sum'` or `'average'`
-            - **binning_mode_vertical** (string): Options are `'sum'` or `'average'`
+            Possible configuration values:
 
-          Note that these configuration attributes extend those from the
-          :class:`Sensor` base class.
+              - **exposure_time** (int, µs)
+              - **image_roi** (list[int]): Region Of Interest of the sensor in
+                the following format: [height, width, x_offset, y_offset].
+                The roi_shape attribute of the :class:`Sensor` base class will
+                be derived from this.
+              - **binning_horizontal** (string): Options typically are 1, 2, 3 or 4.
+                However, this might depend on your specific camera model.
+              - **binning_vertical** (string): Options are typically 1, 2, 3 or 4.
+                However, this might depend on your specific camera model.
+              - **binning_mode_horizontal** (string): Options are `'sum'` or `'average'`
+              - **binning_mode_vertical** (string): Options are `'sum'` or `'average'`
+
+            Note that these configuration attributes extend those from the
+            :class:`Sensor` base class.
     """
 
     def __init__(self, configuration: dict[str, Any]) -> None:

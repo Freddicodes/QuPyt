@@ -41,9 +41,9 @@ class DeviceHandler:
         """
         Initialize the DeviceHandler with a dictionary of requested devices.
 
-        :param requested_devices: A dictionary containing the initial requested
-                                  devices configuration.
-        :type requested_devices: dict[str, Any]
+        Args:
+            requested_devices: A dictionary containing the initial requested
+                devices configuration.
         """
         self.requested_devices: dict[str, Any] = {}
         self.devices: dict[str, Any] = {}
@@ -54,9 +54,9 @@ class DeviceHandler:
         Update the device lists by closing all superfluous devices and opening
         newly requested devices.
 
-        :param requested_devices: A dictionary containing the updated requested
-                                  devices configuration.
-        :type requested_devices: dict[str, Any]
+        Args:
+            requested_devices: A dictionary containing the updated requested
+                devices configuration.
         """
         if requested_devices is None:
             self.requested_devices = {}
@@ -144,9 +144,9 @@ class DeviceHandler:
         Create a deep copy of the requested devices dictionary to avoid altering
         the original configuration.
 
-        :param requested_devices: Full configuration dictionary as loaded from
-                                  config YAML.
-        :type requested_devices: dict[str, Any]
+        Args:
+            requested_devices: Full configuration dictionary as loaded from
+                config YAML.
         """
         self.requested_devices = copy.deepcopy(requested_devices)
 
@@ -170,12 +170,11 @@ class DynamicDeviceHandler(DeviceHandler):
         Initialize the DynamicDeviceHandler with a dictionary of requested devices
         and the number of dynamic steps.
 
-        :param requested_devices: A dictionary containing the initial requested
-                                  devices configuration.
-        :type requested_devices: dict[str, Any]
-        :param number_dynamic_steps: The number of dynamic steps for device
-                                     configuration changes, defaults to 1.
-        :type number_dynamic_steps: int
+        Args:
+            requested_devices: A dictionary containing the initial requested
+                devices configuration.
+            number_dynamic_steps: The number of dynamic steps for device
+                configuration changes, defaults to 1.
         """
         self.number_dynamic_steps = number_dynamic_steps
         self.current_dynamic_step = 0

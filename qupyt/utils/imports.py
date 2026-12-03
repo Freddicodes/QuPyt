@@ -10,17 +10,13 @@ from contextlib import contextmanager
 def install_hint(extra: str | None = None, vendor: str | None = None) -> Iterator[None]:
     """Re-raise an ImportError inside the block with install instructions.
 
-    Parameters
-    ----------
-    extra : str | None
-        Name of the qupyt extra that installs the driver, e.g. ``'basler'``.
-    vendor : str | None
-        Instructions for drivers that are not on PyPI.
+    Args:
+        extra: Name of the qupyt extra that installs the driver, e.g. ``'basler'``.
+        vendor: Instructions for drivers that are not on PyPI.
 
-    Examples
-    --------
-    >>> with install_hint("basler"):
-    ...     from pypylon import pylon
+    Examples:
+        >>> with install_hint("basler"):
+        ...     from pypylon import pylon
     """
     try:
         yield

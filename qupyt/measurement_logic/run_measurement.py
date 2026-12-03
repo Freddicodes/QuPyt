@@ -61,12 +61,12 @@ def _unique_filename(experiment_type: str, timestamp: str) -> str:
     same name and the second would overwrite the first. If either file
     already exists, ``_1``, ``_2``, ... is appended until both names are free.
 
-    :param experiment_type: Experiment type, used as the filename prefix.
-    :type experiment_type: str
-    :param timestamp: Start time of the measurement.
-    :type timestamp: str
-    :return: The timestamp, with a ``_<n>`` suffix if needed.
-    :rtype: str
+    Args:
+        experiment_type: Experiment type, used as the filename prefix.
+        timestamp: Start time of the measurement.
+
+    Returns:
+        The timestamp, with a ``_<n>`` suffix if needed.
     """
     from pathlib import Path
 
