@@ -170,8 +170,7 @@ class PulseBlaster(Synchroniser, synchroniser_types=("PulseBlaster",)):
             int status: current status of PB board
         """
         if status < 0:
-            print("Error: ", self._spapi.pb_get_error())
-            sys.exit()
+            raise RuntimeError(f"PulseBlaster error: {self._spapi.pb_get_error()}")
 
     def configure_pb(self) -> None:
         """
