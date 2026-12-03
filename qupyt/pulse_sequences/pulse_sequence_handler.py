@@ -3,6 +3,7 @@ This file handles the use of different synchronisers.
 By reading the parameters passed through the instructions file
 """
 
+import sys
 import importlib.util
 from pathlib import Path
 from types import ModuleType
@@ -37,7 +38,13 @@ def _load_module_from_path(path: Path) -> ModuleType:
     module = importlib.util.module_from_spec(spec)
     # Ensure the loader can execute the module
     if hasattr(spec.loader, "exec_module"):
-        spec.loader.exec_module(module)
+        # dataclasses (and typing) look the module up in sys.modules.
+        sys.modules[spec.name] = module
+        try:
+            spec.loader.exec_module(module)
+        except BaseException:
+            sys.modules.pop(spec.name, None)
+            raise
     else:
         raise ImportError("The loader for user_pulse_seq doesn't support execution")
     return module
