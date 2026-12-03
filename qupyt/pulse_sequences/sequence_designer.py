@@ -294,6 +294,20 @@ class PulseBlasterSequence:
     def parse_pulse_sequence_file(self) -> None:
         for block in self.yaml_sequence["sequencing_order"]:
             self._parse_block(self.yaml_sequence[block])
+
+            if not self.event_times:
+                # A block without pulses is a wait
+                if self.total_duration == "ignore":
+                    # if not total duration is specified, we cannot know how long to wait
+                    raise ValueError(
+                        f"Block {block!r} has no pulses; it needs a total_duration."
+                    )
+                self.ps[block] = {
+                    "channel_bits": [0],
+                    "durations": [self.total_duration],
+                }
+                continue
+
             self._sort_pulses()
             self._get_event_durations()
             self._compute_channel_bits()
