@@ -41,12 +41,10 @@ class VisaObject:
         try:
             self.instance = resource_manager.open_resource(handle)
             self.instance.timeout = 60000
-            logger.info(
-                f"Opening {s_type} at adress {handle}".ljust(65, ".") + "[done]"
-            )
+            logger.info(f"Opening {s_type} at address {handle}", extra={"right": "done"})
         except Exception:
             logger.exception(
-                f"Opening {s_type} at adress {handle}".ljust(65, ".") + "[failed]"
+                f"Opening {s_type} at address {handle}", extra={"right": "failed"}
             )
             raise
 
@@ -160,17 +158,15 @@ class VisaObject:
 
     def close(self) -> None:
         if self.s_type == "TekAWG":
-            print("Sleeping for 5 seconds in close to prevent TCPIP issues:")
+            logger.info("Sleeping for 5 seconds in close to prevent TCP/IP issues")
             sleep(5)
         try:
             self.instance.close()
             self.instance.visalib._registry.clear()
             logger.info(
-                f"Closing {self.s_type} at adress {self.handle}".ljust(65, ".")
-                + "[done]"
+                f"Closing {self.s_type} at address {self.handle}", extra={"right": "done"}
             )
         except Exception:
             logger.exception(
-                f"Closing {self.s_type} at adress {self.handle} failed".ljust(65, ".")
-                + "[failed]"
+                f"Closing {self.s_type} at address {self.handle}", extra={"right": "failed"}
             )

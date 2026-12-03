@@ -2,7 +2,7 @@
 
 import logging
 
-LINE_WIDTH = 80
+LINE_WIDTH = 100
 FILL_CHARACTER = "."
 # Fill characters used when the line is already longer than LINE_WIDTH.
 MINIMUM_FILL = 2

@@ -92,7 +92,7 @@ class DeviceHandler:
                         f"Failed to close {rem['device']!r} during device cleanup: {e}"
                     )
                 logger.info(
-                    f"Removed {rem} from active devices dict".ljust(65, ".") + "[done]"
+                    f"Removed {rem} from active devices dict", extra={"right": "done"}
                 )
 
     def open_or_update_requested_devices(self) -> None:
@@ -115,19 +115,15 @@ class DeviceHandler:
                 self.devices[key] = value
                 self.devices[key]["device"] = device
                 logger.info(
-                    f"Added {self.devices[key]['device']!r} to active devices dict".ljust(
-                        65, "."
-                    )
-                    + "[done]"
+                    f"Added {self.devices[key]['device']!r} to active devices dict",
+                    extra={"right": "done"},
                 )
             else:
                 self.devices[key]["config"] = value["config"]
                 self.devices[key]["device"].update_configuration(value["config"])
                 logger.info(
-                    f"Updated {self.devices[key]['device']!r} in active devices dict".ljust(
-                        65, "."
-                    )
-                    + "[done]"
+                    f"Updated {self.devices[key]['device']!r} in active devices dict",
+                    extra={"right": "done"},
                 )
 
     def set_all_params(self) -> None:
@@ -208,18 +204,14 @@ class DynamicDeviceHandler(DeviceHandler):
                 self.devices[key]["device"] = device
                 self.devices[key]["sweep_config"] = copy.deepcopy(value.get("config"))
                 logger.info(
-                    f"Added {self.devices[key]['device']!r} to active devices dict".ljust(
-                        65, "."
-                    )
-                    + "[done]"
+                    f"Added {self.devices[key]['device']!r} to active devices dict",
+                    extra={"right": "done"},
                 )
             else:
                 self.devices[key]["sweep_config"] = copy.deepcopy(value.get("config"))
                 logger.info(
-                    f"Updated {self.devices[key]['device']!r} in active devices dict".ljust(
-                        65, "."
-                    )
-                    + "[done]"
+                    f"Updated {self.devices[key]['device']!r} in active devices dict",
+                    extra={"right": "done"},
                 )
         self._reset_step_counter()
         self._make_sweep_lists()

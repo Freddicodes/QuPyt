@@ -220,7 +220,7 @@ def parse_input() -> None:
                 # Already processed (duplicate event) or removed; skip
                 continue
 
-            logger.info("STARTED NEW MEASUREMENT".ljust(65, "=") + "[START]")
+            logger.info("Started new measurement", extra={"right": "start"})
 
             params = _read_instruction_file(instruction_path)
             if params is None:
@@ -418,10 +418,9 @@ def main() -> None:
     Start the main measurement loop.
     """
     settings = load_settings()
-    print("\nWelcome to")
-    print(qupyt_logo_text)
     make_userdirs()
     _configure_logging(settings)
+    logger.info(f"Welcome to\n{qupyt_logo_text}")
     logger.info("Started Program")
     global event_thread
     event_thread = threading.Event()

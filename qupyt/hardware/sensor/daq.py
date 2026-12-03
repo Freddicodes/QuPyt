@@ -103,7 +103,7 @@ class DAQ(Sensor, sensor_types=("DAQ",)):
             self._create_analog_input_channel()
             self._configure_sample_clock()
             self._configure_analog_input_trigger()
-            logger.info("DAQ opened and created read task".ljust(65, "."))
+            logger.info("Opened DAQ and created read task", extra={"right": "done"})
         except Exception:
             self.close()
             logger.exception("An error occured while trying opening the DAQ")
@@ -196,4 +196,4 @@ class DAQ(Sensor, sensor_types=("DAQ",)):
             return
         self.daq_task.close()
         del self.daq_task
-        logger.info("DAQ closed".ljust(65, "."))
+        logger.info("Closed DAQ", extra={"right": "done"})

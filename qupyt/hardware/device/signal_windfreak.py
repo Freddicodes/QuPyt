@@ -22,13 +22,10 @@ class WindFreakSNV(SignalSource, device_types=("WindFreakSNV",)):
         super().__init__(configuration)
         try:
             self.instance: serial.Serial = serial.Serial(self.address, timeout=1)
-            logger.info(
-                f"Connected to WindFreak on {address}".ljust(65, ".") + "[done]"
-            )
+            logger.info(f"Connected to WindFreak on {address}", extra={"right": "done"})
         except serial.SerialException:
             logger.error(
-                f"Connection to WindFreak on {address} failed".ljust(65, ".")
-                + "[failed]"
+                f"Connection to WindFreak on {address}", extra={"right": "failed"}
             )
             raise
 
@@ -53,7 +50,7 @@ class WindFreakSNV(SignalSource, device_types=("WindFreakSNV",)):
     def set_amplitude(self, ampl: ParameterInput) -> None:
         _channel, ampl = ampl
         self.instance.write(f"a{ampl}".encode())  # min 0 , max 63
-        logger.info("Windfreak set amplitude to".ljust(65, ".") + f"{ampl}")
+        logger.info("WindFreak set amplitude to", extra={"right": ampl})
 
     @validate_call
     @coerce_device_config_shape
@@ -62,7 +59,7 @@ class WindFreakSNV(SignalSource, device_types=("WindFreakSNV",)):
         _channel, freq = freq
         freq = freq / 1.0e6  # convert to MHz
         self.instance.write(f"f{round(freq, 1)}".encode())
-        logger.info("Windfreak set frequency to [MHz]".ljust(65, ".") + f"{freq}")
+        logger.info("WindFreak set frequency (MHz) to", extra={"right": freq})
 
     @validate_call
     @coerce_device_config_shape
@@ -71,7 +68,7 @@ class WindFreakSNV(SignalSource, device_types=("WindFreakSNV",)):
         # High - 1, Low - 0
         _channel, power_level = power_level
         self.instance.write(f"h{power_level}".encode())
-        logger.info("Windfreak power level set to".ljust(65, ".") + f"{power_level}")
+        logger.info("WindFreak set power level to", extra={"right": power_level})
 
     @validate_call
     @coerce_device_config_shape
@@ -82,12 +79,11 @@ class WindFreakSNV(SignalSource, device_types=("WindFreakSNV",)):
             raise ConfigurationError("output_on_off", on_off, [0, 1, True, False])
         on_off = int(on_off)
         self.instance.write(f"o{on_off}".encode())
-        logparam = "[ON]" if on_off == 1 else "[OFF]"
-        logger.info("WindFreak output set".ljust(65, ".") + logparam)
+        logger.info("WindFreak set output to", extra={"right": "on" if on_off == 1 else "off"})
 
     def close(self) -> None:
         self.instance.close()
-        logger.info("WindFreak instance closed".ljust(65, ".") + "[done]")
+        logger.info("Closed WindFreak instance", extra={"right": "done"})
 
 
 class WindFreakHDM(SignalSource, device_types=("WindFreakHDM",)):
@@ -119,7 +115,7 @@ class WindFreakHDM(SignalSource, device_types=("WindFreakHDM",)):
         channel, ampl = ampl
         self.instance.write(f"C{channel}".encode())
         self.instance.write(f"W{ampl}".encode())  # min 0 , max 63
-        logger.info("Windfreak set amplitude to".ljust(65, ".") + f"{ampl}")
+        logger.info("WindFreak set amplitude to", extra={"right": ampl})
 
     @validate_call
     @coerce_device_config_shape
@@ -129,7 +125,7 @@ class WindFreakHDM(SignalSource, device_types=("WindFreakHDM",)):
         self.instance.write(f"C{channel}".encode())
         freq = freq / 1.0e6  # convert to MHz
         self.instance.write(f"f{round(freq, 8)}".encode())
-        logger.info("Windfreak set frequency to [MHz]".ljust(65, ".") + f"{freq}")
+        logger.info("WindFreak set frequency (MHz) to", extra={"right": freq})
 
     @validate_call
     @coerce_device_config_shape
@@ -138,7 +134,7 @@ class WindFreakHDM(SignalSource, device_types=("WindFreakHDM",)):
         # High - 1, Low - 0
         _channel, power_level = power_level
         self.instance.write(f"h{power_level}".encode())
-        logger.info("Windfreak power level set to".ljust(65, ".") + f"{power_level}")
+        logger.info("WindFreak set power level to", extra={"right": power_level})
 
     @validate_call
     @coerce_device_config_shape
@@ -149,12 +145,11 @@ class WindFreakHDM(SignalSource, device_types=("WindFreakHDM",)):
             raise ConfigurationError("output_on_off", on_off, [0, 1, True, False])
         on_off = int(on_off)
         self.instance.write(f"o{on_off}".encode())
-        logparam = "[ON]" if on_off == 1 else "[OFF]"
-        logger.info("WindFreak output set".ljust(65, ".") + logparam)
+        logger.info("WindFreak set output to", extra={"right": "on" if on_off == 1 else "off"})
 
     def close(self) -> None:
         self.instance.close()
-        logger.info("WindFreak instance closed".ljust(65, ".") + "[done]")
+        logger.info("Closed WindFreak instance", extra={"right": "done"})
 
 
 class WindFreakOfficial(SignalSource, device_types=("WindFreak",)):
@@ -188,9 +183,7 @@ class WindFreakOfficial(SignalSource, device_types=("WindFreak",)):
         channel = int(channel)
         ampl = float(ampl)
         self.instance[channel].power = ampl
-        logger.info(
-            f"Windfreak set amplitude channel{channel} to".ljust(65, ".") + f"{ampl}"
-        )
+        logger.info(f"WindFreak set channel {channel} amplitude to", extra={"right": ampl})
 
     @validate_call
     @coerce_device_config_shape
@@ -202,16 +195,14 @@ class WindFreakOfficial(SignalSource, device_types=("WindFreak",)):
         # might need rouding
         self.instance[channel].frequency = freq
         logger.info(
-            f"Windfreak set channel {channel} frequency to [Hz]".ljust(65, ".")
-            + f"{freq}"
+            f"WindFreak set channel {channel} frequency (Hz) to", extra={"right": freq}
         )
 
     # def _set_power_level(self, power_level: ParameterInput) -> None:
     #     # High - 1, Low - 0
     #     _channel, power_level = power_level
     #     self.instance.write(f"h{power_level}".encode())
-    #     logger.info("Windfreak power level set to".ljust(
-    #         65, ".") + f"{power_level}")
+    #     logger.info("WindFreak set power level to", extra={"right": power_level})
 
     @validate_call
     @coerce_device_config_shape
@@ -221,12 +212,11 @@ class WindFreakOfficial(SignalSource, device_types=("WindFreak",)):
         channel = int(channel)
         on_off = on_off == 1
         self.instance[channel].enable = on_off
-        logparam = "[ON]" if on_off == 1 else "[OFF]"
-        logger.info("WindFreak output set".ljust(65, ".") + logparam)
+        logger.info("WindFreak set output to", extra={"right": "on" if on_off == 1 else "off"})
 
     def close(self) -> None:
         self.instance.close()
-        logger.info("WindFreak instance closed".ljust(65, ".") + "[done]")
+        logger.info("Closed WindFreak instance", extra={"right": "done"})
 
 
 class WindFreakSHDMini(SignalSource, device_types=("WindFreakSHDMini",)):
@@ -253,7 +243,7 @@ class WindFreakSHDMini(SignalSource, device_types=("WindFreakSHDMini",)):
         channel = int(channel)
         ampl = float(ampl)
         self.instance.write(f"W{ampl}".encode())  # min -13.000, max 20.000
-        logger.info("Windfreak set amplitude to".ljust(65, ".") + f"{ampl}")
+        logger.info("WindFreak set amplitude to", extra={"right": ampl})
 
     @validate_call
     @coerce_device_config_shape
@@ -264,7 +254,7 @@ class WindFreakSHDMini(SignalSource, device_types=("WindFreakSHDMini",)):
         freq = float(freq)
         freq = freq / 1.0e6  # convert to MHz
         self.instance.write(f"f{round(freq, 8)}".encode())
-        logger.info("Windfreak set frequency to [MHz]".ljust(65, ".") + f"{freq}")
+        logger.info("WindFreak set frequency (MHz) to", extra={"right": freq})
 
     @validate_call
     @coerce_device_config_shape
@@ -273,7 +263,7 @@ class WindFreakSHDMini(SignalSource, device_types=("WindFreakSHDMini",)):
         _channel, power_level = power_level
         # High - 1, Low - 0;  only in high power mode the output actually changes with the assigned dBm
         self.instance.write(f"h{power_level}".encode())
-        logger.info("Windfreak power level set to".ljust(65, ".") + f"{power_level}")
+        logger.info("WindFreak set power level to", extra={"right": power_level})
 
     @validate_call
     @coerce_device_config_shape
@@ -284,8 +274,7 @@ class WindFreakSHDMini(SignalSource, device_types=("WindFreakSHDMini",)):
             raise ConfigurationError("output_on_off", on_off, [0, 1, True, False])
         on_off = int(on_off)
         self.instance.write(f"E{on_off}".encode())
-        logparam = "[ON]" if on_off == 1 else "[OFF]"
-        logger.info("WindFreak output set".ljust(65, ".") + logparam)
+        logger.info("WindFreak set output to", extra={"right": "on" if on_off == 1 else "off"})
 
     def __repr__(self) -> str:
         return f"WindFreak SynthHD Mini (address: {self.address})"
@@ -295,4 +284,4 @@ class WindFreakSHDMini(SignalSource, device_types=("WindFreakSHDMini",)):
 
     def close(self) -> None:
         self.instance.close()
-        logger.info("WindFreak SynthHD Mini instance closed".ljust(65, ".") + "[done]")
+        logger.info("Closed WindFreak SynthHD Mini instance", extra={"right": "done"})

@@ -120,9 +120,7 @@ def run_measurement(
                     get_settings().sequence_dir / f"sequence_{ps_itervalue}.yaml"
                 )
             else:
-                logger.info(
-                    "Skipped synchroniser sequence upload".ljust(65, ".") + "[done]"
-                )
+                logger.info("Skipped synchroniser sequence upload", extra={"right": "done"})
             synchroniser.run()
             sleep(0.1)
             if ps_itervalue == 0:
@@ -144,9 +142,8 @@ def run_measurement(
                     data_container.update_data(data, ps_itervalue, itervalue, avg)
             dynamic_devices.current_dynamic_step = 0
         return_status = "success"
-    except Exception as e:
-        print(f"exc {e}")
-        logger.exception("An error occured during the measurement!")
+    except Exception:
+        logger.exception("An error occurred during the measurement")
         return_status = "failed"
     finally:
         try:

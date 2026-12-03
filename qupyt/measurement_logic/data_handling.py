@@ -130,9 +130,7 @@ class Data(ConfigurationMixin):
                 measurements_per_channel,
                 *self.roi_shape,
             ]
-        logger.info(
-            f"Created data array of shape {data_array_dim}".ljust(65, ".") + "[done]"
-        )
+        logger.info(f"Created data array of shape {data_array_dim}", extra={"right": "done"})
         # accumulate data in wide float64 to avoid overflow
         self.data = np.zeros(data_array_dim, dtype=np.float64)
         self.chunk_data = np.zeros_like(self.data)

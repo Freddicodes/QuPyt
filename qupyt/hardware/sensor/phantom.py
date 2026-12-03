@@ -163,11 +163,9 @@ class GenICamPhantom(Sensor, sensor_types=("PhantomS710",)):
         roi_shape_h_and_w = roi_shape_and_offset[:2]
         if roi_shape_and_offset[2] or roi_shape_and_offset[3]:
             logger.warning(
-                f"Offset X:{roi_shape_and_offset[2]} and Y:{roi_shape_and_offset[3]} are ignored, as the Phantom S710\n"
-                + "does not support ROI offset and is always centered. Consider resizing the ROI to 0,0.".ljust(
-                    65, "."
-                )
-                + "[warning]"
+                f"Offset X {roi_shape_and_offset[2]} and Y {roi_shape_and_offset[3]} are "
+                "ignored: the Phantom S710 does not support a ROI offset and is always "
+                "centered. Consider setting the offset to 0, 0."
             )
 
         # Checking size compatibility of chosen FOV.
@@ -205,17 +203,13 @@ class GenICamPhantom(Sensor, sensor_types=("PhantomS710",)):
             self.cam.remote.set("Width", roi_shape_h_and_w[1])
             self.roi_shape = [roi_shape_h_and_w[0] * 4, roi_shape_h_and_w[1]]
             logger.info(
-                f"Set Sensor roi to height: {roi_shape_h_and_w[0] * 4} and width: {roi_shape_h_and_w[1]}\n".ljust(
-                    65, "."
-                )
-                + "[done]"
+                f"Set sensor ROI to height {roi_shape_h_and_w[0] * 4}, width {roi_shape_h_and_w[1]}",
+                extra={"right": "done"},
             )
         except Exception as exc:
             logger.exception(
-                f"Failed to set roi of height: {roi_shape_h_and_w[0] * 4} and width: {roi_shape_h_and_w[1]}\n".ljust(
-                    65, "."
-                )
-                + "[failed]"
+                f"Set sensor ROI to height {roi_shape_h_and_w[0] * 4}, width {roi_shape_h_and_w[1]}",
+                extra={"right": "failed"},
             )
             raise exc
 
@@ -243,11 +237,13 @@ class GenICamPhantom(Sensor, sensor_types=("PhantomS710",)):
                 timesteps[i] += timestep
         self.cam.stop()
 
+        framerate_hz = 1 / (
+            (timesteps[self.number_measurements - 1] - timesteps[0])
+            * 1e-6
+            / (self.number_measurements - 1)
+        )
         logger.info(
-            f"The real framerate calculated by the timing of the camera is {1 / ((timesteps[self.number_measurements - 1] - timesteps[0]) * 1e-6 / (self.number_measurements - 1))} Hz".ljust(
-                65, "."
-            )
-            + "[info]"
+            "Real framerate from the camera timestamps (Hz)", extra={"right": framerate_hz}
         )
 
         return data
@@ -296,4 +292,4 @@ class GenICamPhantom(Sensor, sensor_types=("PhantomS710",)):
         self.cam_instance = None
         self.grabber = None
         gc.collect()
-        logger.info("Closed GenICam camera connection".ljust(65, ".") + "[done]")
+        logger.info("Closed Phantom camera connection", extra={"right": "done"})

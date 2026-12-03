@@ -3,7 +3,6 @@ import logging
 from typing import Any
 
 import yaml
-from termcolor import colored
 
 from qupyt.pulse_sequences.sequence_designer import (
     PulseBlasterSequence,
@@ -141,12 +140,12 @@ class PulseBlaster(Synchroniser, synchroniser_types=("PulseBlaster",)):
         # Returns a 0 on success or a negative number on an error.
         status = self._spapi.pb_start()
         self.error_catcher(status)
-        print(colored("Started execution of Pulseblaster card pulse program!", "green"))
+        logger.info("Started PulseBlaster pulse program", extra={"right": "done"})
 
     def trigger(self) -> None:
         status = self._spapi.pb_start()
         self.error_catcher(status)
-        print(colored("Started execution of Pulseblaster card pulse program!", "green"))
+        logger.info("Started PulseBlaster pulse program", extra={"right": "done"})
 
     def stop(self) -> None:
         """
@@ -156,7 +155,7 @@ class PulseBlaster(Synchroniser, synchroniser_types=("PulseBlaster",)):
         # Returns a 0 on success or a negative number on an error.
         status = self._spapi.pb_stop()
         self.error_catcher(status)
-        print(colored("Stopped execution of Pulseblaster card pulse program!", "green"))
+        logger.info("Stopped PulseBlaster pulse program", extra={"right": "done"})
 
     def error_catcher(self, status: int) -> None:
         """
@@ -318,7 +317,7 @@ class PulseBlaster(Synchroniser, synchroniser_types=("PulseBlaster",)):
         self.error_catcher(status)
 
         self.stop_programming()
-        print(colored("Pulse sequence is loaded to Pulseblaster card!", "green"))
+        logger.info("Loaded pulse sequence to PulseBlaster", extra={"right": "done"})
 
     def start_programming(self) -> None:
         """

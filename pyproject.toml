@@ -13,7 +13,6 @@ dependencies = [
     "PyYAML",
     "pydantic",
     "pydantic-settings>=2.16",
-    "termcolor",
     "tqdm",
     "watchdog==7.1.0",
 ]

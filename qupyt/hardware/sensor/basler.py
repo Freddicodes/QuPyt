@@ -130,8 +130,7 @@ class BaslerCam(Sensor, sensor_types=("Basler1920",)):
             grab_result.Release()
         time_2 = time()
         logger.info(
-            f"Basler data acquisition took {time_2 - time_1} s".ljust(65, ".")
-            + "[done]"
+            f"Basler data acquisition took {time_2 - time_1} s", extra={"right": "done"}
         )
         return arr
 
@@ -186,8 +185,8 @@ class BaslerCam(Sensor, sensor_types=("Basler1920",)):
             _set_roi(roi_shape_and_offset)
 
         The method logs the outcome of setting the ROI:
-            - On success: Logs the height, width, and offsets along with a "[done]" status.
-            - On failure: Logs the height, width, and offsets along with a "[failed]" status and raises the exception.
+            - On success: Logs the height, width, and offsets with "done" on the right.
+            - On failure: Logs the height, width, and offsets with "failed" on the right and raises the exception.
         """
         roi_shape_h_and_w = roi_shape_and_offset[:2]
         roi_offset_x_and_y = roi_shape_and_offset[2:]
@@ -196,15 +195,15 @@ class BaslerCam(Sensor, sensor_types=("Basler1920",)):
             self._set_roi_offset_x_and_y(roi_offset_x_and_y)
             self.roi_shape = roi_shape_h_and_w
             logger.info(
-                f"Set Sensor roi to height: {roi_shape_h_and_w[0]} and width: {roi_shape_h_and_w[1]}\n\
-                          with offset X: {roi_offset_x_and_y[0]} and Y: {roi_offset_x_and_y[1]}".ljust(65, ".")
-                + "[done]"
+                f"Set sensor ROI to height {roi_shape_h_and_w[0]}, width {roi_shape_h_and_w[1]}, "
+                f"offset X {roi_offset_x_and_y[0]}, Y {roi_offset_x_and_y[1]}",
+                extra={"right": "done"},
             )
         except Exception as exc:
             logger.exception(
-                f"Failed to set roi of height: {roi_shape_h_and_w[0]} and width {roi_shape_h_and_w[1]}\n\
-                               with offset X: {roi_offset_x_and_y[0]} and Y: {roi_offset_x_and_y[1]}".ljust(65, ".")
-                + "[failed]"
+                f"Set sensor ROI to height {roi_shape_h_and_w[0]}, width {roi_shape_h_and_w[1]}, "
+                f"offset X {roi_offset_x_and_y[0]}, Y {roi_offset_x_and_y[1]}",
+                extra={"right": "failed"},
             )
             raise exc
 
@@ -218,10 +217,10 @@ class BaslerCam(Sensor, sensor_types=("Basler1920",)):
 
     def open(self) -> None:
         """Opens camera."""
-        logger.info("Opening Balser".ljust(65, ".") + "[done]")
+        logger.info("Opening Basler camera", extra={"right": "done"})
 
     def close(self) -> None:
         """Closes the the camera.
         A new camera instance may now be created."""
         self.cam.Close()
-        logger.info("Closed Basler camera connection".ljust(65, ".") + "[done]")
+        logger.info("Closed Basler camera connection", extra={"right": "done"})

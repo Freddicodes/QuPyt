@@ -36,9 +36,7 @@ class MockSignalSource(
     def set_frequency(self, freq: ParameterInput) -> None:
         channel, freq = freq
         sleep(0.1)
-        logger.info(
-            f"MOCKING! -> set frequency channel {channel} to".ljust(65, ".") + f"{freq}"
-        )
+        logger.info(f"Mock set frequency channel {channel} to", extra={"right": freq})
 
     @validate_call
     @coerce_device_config_shape
@@ -46,9 +44,7 @@ class MockSignalSource(
     def set_amplitude(self, ampl: ParameterInput) -> None:
         channel, ampl = ampl
         sleep(0.1)
-        logger.info(
-            f"MOCKING! -> set amplitued channel {channel} to".ljust(65, ".") + f"{ampl}"
-        )
+        logger.info(f"Mock set amplitude channel {channel} to", extra={"right": ampl})
 
     @validate_call
     @coerce_device_config_shape
@@ -56,9 +52,7 @@ class MockSignalSource(
     def set_phase(self, phase: ParameterInput) -> None:
         channel, phase = phase
         sleep(0.1)
-        logger.info(
-            f"MOCKING! -> set phase channel {channel} to".ljust(65, ".") + f"{phase}"
-        )
+        logger.info(f"Mock set phase channel {channel} to", extra={"right": phase})
 
     def close(self) -> None:
         pass

@@ -40,13 +40,10 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
     def _find_pulse_streamers(self) -> None:
         devices = self._pulsestreamer.findPulseStreamers()
         if devices:
-            print("Detected PulseStreamer: ")
-            print(devices)
-            print("----------------------------------------------------\n")
+            logger.info(f"Detected PulseStreamers: {devices}")
             self.address = devices[0][0]
         else:
-            print("No PulseStreamers found by autodetect.\n-------------------\n")
-            logger.info("Pulse Streamer not found".ljust(65, ".") + "[failed]")
+            logger.info("PulseStreamer autodetect", extra={"right": "failed"})
 
     def open(self) -> None:
         """
@@ -61,9 +58,7 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
             raise ConnectionError(
                 f"Could not connect to the PulseStreamer at {self.address}."
             ) from err
-        logger.info(
-            f"Pulse Streamer connected at {self.address}".ljust(65, ".") + "[done]"
-        )
+        logger.info(f"Connected PulseStreamer at {self.address}", extra={"right": "done"})
 
     def close(self) -> None:
         """
@@ -83,17 +78,9 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
         self.pulser.forceFinal()
         # print a text if the program has successfully ended
         if not self.pulser.isStreaming():
-            print("Stop PulseStreamer: The sequence has been stoped.")
-            logger.info(
-                "Pulse Streamer: stopped pulse sequence execution".ljust(65, ".")
-                + "[done]"
-            )
+            logger.info("Stopped PulseStreamer sequence", extra={"right": "done"})
         else:
-            logger.warning(
-                "Warning full_pulse_listtreamer.stop(): The sequence could\
-                        not be stoped".ljust(65, ".")
-                + "[done]"
-            )
+            logger.warning("Could not stop the PulseStreamer sequence")
 
     def writeDigSeq(self, channel_key: str) -> list[tuple[int, int]]:
         """
@@ -212,9 +199,7 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
         if self.pulser.isStreaming() is True:
             self.sequence.plot()
         else:
-            print(
-                "Warning (plot_sequence()): No sequence is streaming in the self._pulsestreamer.PulseStreamer."
-            )
+            logger.warning("plot_sequence(): no sequence is streaming on the PulseStreamer")
 
     def load_sequence(self, ps_yaml_file: str = "sequence_0.yaml") -> None:
         """
@@ -243,9 +228,8 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
                 rounded_total = math.floor(total_duration + 0.5)
                 if rounded_total != total_duration:
                     logger.warning(
-                        "Warning: The total duration is not multiple of the\
-                                sampling time and is being rounded!".ljust(65, ".")
-                        + "[WARNING]"
+                        "The total duration is not a multiple of the sampling time "
+                        f"and is rounded to {rounded_total} ns"
                     )
                 self.total_duration = rounded_total
 
@@ -303,7 +287,7 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
         while self.pulser.isStreaming():
             pass
         # check if the sequence has been started correctly.
-        logger.info("Pulse Strearmer: sent run signal".ljust(65, ".") + "[done]")
+        logger.info("Sent run signal to PulseStreamer", extra={"right": "done"})
 
     def trigger(self) -> None:
         """
@@ -313,6 +297,4 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
         """
         self.pulser.rearm()
         self.pulser.startNow()
-        logger.info(
-            "Pulse Strearmer: Sent signal to play sequence".ljust(65, ".") + "[done]"
-        )
+        logger.info("Sent play signal to PulseStreamer", extra={"right": "done"})
