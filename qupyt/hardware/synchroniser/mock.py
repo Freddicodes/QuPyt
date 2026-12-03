@@ -45,9 +45,7 @@ class MockGenerator(Synchroniser, synchroniser_types=("MockSynchroniser",)):
             self.yaml_file = get_settings().sequence_dir / ps_yaml_file
             with open(self.yaml_file, "r", encoding="utf-8") as file:
                 full_pulse_list = yaml.load(file, Loader=yaml.FullLoader)
-            total_duration = (
-                float(full_pulse_list["total_duration"]) * 1e3
-            )  # convert to ns
+            total_duration_unparsed = full_pulse_list["total_duration"]
             sequence_order = full_pulse_list["sequencing_order"]
             sequencing_repeats = full_pulse_list["sequencing_repeats"]
             # Mock accepts repeated_child as a dry run of the Tek AWG upload
@@ -59,13 +57,17 @@ class MockGenerator(Synchroniser, synchroniser_types=("MockSynchroniser",)):
             self._validate_awg_sequence_options(
                 full_pulse_list, sequence_order, sequencing_repeats
             )
-            if total_duration - round(total_duration) != 0:
-                logger.warning(
-                    "Warning: The total duration is not multiple of the sampling time and is being rounded!"
-                )
-                self.total_duration = int(round(total_duration))
+            if total_duration_unparsed == "ignore":
+                self.total_duration = None
             else:
-                self.total_duration = int(total_duration)
+                total_duration = float(total_duration_unparsed) * 1e3 # in ns
+                if total_duration - round(total_duration) != 0:
+                    logger.warning(
+                        "Warning: The total duration is not multiple of the sampling time and is being rounded!"
+                    )
+                    self.total_duration = int(round(total_duration))
+                else:
+                    self.total_duration = int(total_duration)
 
             logger.info(
                 "Loaded sequence for MockSynchroniser".ljust(65, ".") + "[done]"
