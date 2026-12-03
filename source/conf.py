@@ -19,7 +19,12 @@ release = "0.1.0"
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
 
-extensions = ["sphinx.ext.autodoc", "sphinx.ext.inheritance_diagram"]
+extensions = [
+    "sphinx.ext.autodoc",
+    "sphinx.ext.inheritance_diagram",
+    # Google-style docstrings (see style.md).
+    "sphinx.ext.napoleon",
+]
 autodoc_member_order = "bysource"
 
 templates_path = ["_templates"]
