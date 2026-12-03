@@ -97,6 +97,7 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
 
     def close(self) -> None:
         """Passing"""
+        VisaObject.close(self)
 
     def run(self) -> None:
         self.instance.write("awgcontrol:run:immediate")
