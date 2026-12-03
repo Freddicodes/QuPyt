@@ -69,6 +69,13 @@ class GenICamHarvester(Sensor, sensor_types=("EoSense1.1CXP",)):
             raise err
         self.harvester.update()
         self.cam = self.harvester.create()
+        try:
+            self._configure(configuration)
+        except BaseException:
+            self.close()
+            raise
+
+    def _configure(self, configuration: dict[str, Any] | None) -> None:
         super().__init__(configuration)
         self.cam.remote_device.node_map.CxpLinkConfiguration.value = "CXP12_X4"
         self.cam.remote_device.node_map.PixelFormat.value = "Mono10"

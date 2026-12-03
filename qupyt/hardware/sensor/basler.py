@@ -57,6 +57,14 @@ class BaslerCam(Sensor, sensor_types=("Basler1920",)):
             self._pylon.TlFactory.GetInstance().CreateFirstDevice()
         )
         self.cam.Open()
+        try:
+            self._configure(configuration)
+        except BaseException:
+            # The camera is owned exclusively; release it if setup fails
+            self.close()
+            raise
+
+    def _configure(self, configuration: dict[str, Any] | None) -> None:
         self._configure_defaults()
         self._configure_const()
         super().__init__(configuration)
