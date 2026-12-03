@@ -28,9 +28,11 @@ class PhaseMixin:
         channel, phase = phase
         phase_command = self.command.get(f"SetPhase{channel}")
         if phase_command is None:
-            raise ValueError(
+            error = ValueError(
                 f"The configured signal source {self!r} currently does not implement setting a phase."
             )
+            logger.error(error)
+            raise error
         self.instance.write(phase_command + str(phase))
         # self.opc_wait()
         logger.info(f"{self.s_type} set phase channel {channel} to", extra={"right": phase})
@@ -96,9 +98,13 @@ class AFGSignalSource(VisaSignalSource, PhaseMixin, device_types=("TekAFG",)):
         valids = ["off", "gate"]
         channel, mode = mode
         if channel != "1":
-            raise ConfigurationError("TekAFG burst channel", channel, ["channel_1"])
+            error = ConfigurationError("TekAFG burst channel", channel, ["channel_1"])
+            logger.error(error)
+            raise error
         if mode.lower() not in valids:
-            raise ConfigurationError("Burst mode", mode, valids)
+            error = ConfigurationError("Burst mode", mode, valids)
+            logger.error(error)
+            raise error
         if mode.lower() == "off":
             self.instance.write(self.command[f"SetBurstState{channel}"] + "OFF")
         if mode.lower() == "gate":
@@ -111,7 +117,9 @@ class AFGSignalSource(VisaSignalSource, PhaseMixin, device_types=("TekAFG",)):
     def set_phase(self, phase: ParameterInput) -> None:
         channel, phase = phase
         if not (0 <= phase <= 360):
-            raise ConfigurationError("Output phase", phase, "range 0 to 360 degrees")
+            error = ConfigurationError("Output phase", phase, "range 0 to 360 degrees")
+            logger.error(error)
+            raise error
 
         cmd = self.command[f"SetPhase{channel}"]
         self.instance.write(f"{cmd}{phase} DEG")
@@ -136,7 +144,9 @@ class RigolSignalSource(VisaSignalSource, PhaseMixin, device_types=("Rigol",)):
         valids = ["off", "gate"]
         channel, mode = mode
         if mode.lower() not in valids:
-            raise ConfigurationError("Burst mode", mode, valids)
+            error = ConfigurationError("Burst mode", mode, valids)
+            logger.error(error)
+            raise error
         if mode.lower() == "off":
             self.instance.write(self.command[f"SetBurstState{channel}"] + "OFF")
         if mode.lower() == "gate":
@@ -149,7 +159,9 @@ class RigolSignalSource(VisaSignalSource, PhaseMixin, device_types=("Rigol",)):
     def set_phase(self, phase: ParameterInput) -> None:
         channel, phase = phase
         if not (-360 <= phase <= 360):
-            raise ConfigurationError("Burst phase", phase, "range -360 to 360 degrees")
+            error = ConfigurationError("Burst phase", phase, "range -360 to 360 degrees")
+            logger.error(error)
+            raise error
 
         cmd = self.command[f"SetBurstPhase{channel}"]
         self.instance.write(f"{cmd}{phase}")
@@ -179,7 +191,9 @@ class RigolSignalSource(VisaSignalSource, PhaseMixin, device_types=("Rigol",)):
         n_cycles = int(n_cycles)
 
         if n_cycles < 1:
-            raise ValueError("triggered_n_cycles must be >= 1")
+            error = ValueError("triggered_n_cycles must be >= 1")
+            logger.error(error)
+            raise error
 
         self.instance.write(self.command[f"SetBurstState{channel}"] + "ON")
         self.instance.write(self.command[f"SetBurstMode{channel}"] + "TRIG")
@@ -231,12 +245,14 @@ class SMAandSMBVisaSignalSource(VisaSignalSource, device_types=("SMA", "SMB")):
         frequencies = configuration.get("slist_frequencies", self.slist_frequencies)
         amplitudes = configuration.get("slist_amplitudes", self.slist_amplitudes)
         if len(frequencies) != len(amplitudes):
-            raise ConfigurationError(
+            error = ConfigurationError(
                 "slist_frequencies and slist_amplitudes",
                 f"lists with {len(frequencies)} and {len(amplitudes)} entries",
                 "two lists with the same number of entries "
                 "(a key missing from the config keeps its previous list)",
             )
+            logger.error(error)
+            raise error
 
         super().set_values()
         if self.slist_frequencies:

@@ -2,10 +2,13 @@
 Contains all decorators used across QuPyt
 """
 
+import logging
 from collections.abc import Callable
 from functools import wraps
 
 from qupyt.utils.types import ChannelValue, ParameterInput
+
+logger = logging.getLogger(__name__)
 
 
 def coerce_device_config_shape[S, R](
@@ -29,7 +32,9 @@ def coerce_device_config_shape[S, R](
             return func(self, [arg])
         if isinstance(arg, (float, int, str)):
             return func(self, [("channel_1", arg)])
-        raise ValueError
+        error = ValueError(f"Unsupported parameter input {arg!r}")
+        logger.error(error)
+        raise error
 
     return wrapper
 
@@ -50,14 +55,17 @@ def loop_inputs[S](
         for channel_name, value in arg:
             channel = str(channel_name).split("_")[-1]
             if not channel.isdigit():
-                raise ValueError(
+                error = ValueError(
                     f"Invalid channel name: {channel_name!r}; expected 'channel_<n>'."
                 )
+                logger.error(error)
+                raise error
             if isinstance(value, str):
                 try:
                     value = float(value)
                 except ValueError:
-                    pass  # a real string option, e.g. "gate"
+                    # A real string option, e.g. "gate".
+                    logger.debug(f"Keeping {value!r} as a string")
             func(self, (channel, value))
 
     return wrapper

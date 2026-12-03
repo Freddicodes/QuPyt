@@ -1,6 +1,6 @@
 import logging
-from typing import Any
 import math
+from typing import Any
 
 import numpy as np
 import yaml
@@ -262,9 +262,11 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
         For now pass, write it later.
         """
         if self.sequence is None:
-            raise RuntimeError(
+            error = RuntimeError(
                 "No pulse sequence loaded; the PulseStreamer needs synchroniser.upload: true"
             )
+            logger.error(error)
+            raise error
 
         # never runs the seq
         n_runs = 1

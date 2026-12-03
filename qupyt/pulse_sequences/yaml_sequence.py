@@ -2,6 +2,7 @@
 Generation of yaml file based pulse sequences.
 """
 
+import logging
 import re
 from typing import Any
 
@@ -9,6 +10,8 @@ import numpy as np
 import yaml
 
 from qupyt.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 
 class YamlSequence:
@@ -139,7 +142,9 @@ class ComplexSequence:
 
         match = re.fullmatch(r"([A-Za-z]+)(\d+)", seq_type)
         if not match:
-            raise ValueError(f"Invalid sequence type: {seq_type}")
+            error = ValueError(f"Invalid sequence type: {seq_type}")
+            logger.error(error)
+            raise error
 
         seq_name, N = match.groups()
         seq_name = seq_name.upper()  # convert to uppercase letters
@@ -156,7 +161,9 @@ class ComplexSequence:
             xy16 = xy8 + [phase + np.pi for phase in xy8]
             phase_blocks = {4: xy4, 8: xy8, 16: xy16}
             if N not in phase_blocks:
-                raise ValueError(f"Invalid XY length: {N}. N must be 4, 8, or 16.")
+                error = ValueError(f"Invalid XY length: {N}. N must be 4, 8, or 16.")
+                logger.error(error)
+                raise error
             phase_block = phase_blocks[N]
 
         elif (
@@ -170,16 +177,20 @@ class ComplexSequence:
             elif N % 4 == 2 and N != 2:
                 phi_ud = (np.pi * (N - 2) / 2) / (((N - 2) / 2) + 1)
             else:
-                raise ValueError(
+                error = ValueError(
                     "Invalid ud length. The value has to be even and four or higher."
                 )
+                logger.error(error)
+                raise error
 
             # Generate quadratic phases
             for k in range(N):
                 phase_block.append(((k * (k + 1)) / 2 * phi_ud) % (2 * np.pi))
 
         else:
-            raise ValueError(f"Unsupported sequence family: {seq_type}")
+            error = ValueError(f"Unsupported sequence family: {seq_type}")
+            logger.error(error)
+            raise error
 
         self.phases = initial_phase + list(phase_block) * n + final_phase
 
@@ -291,10 +302,12 @@ class ArbitrarySequenceWriter:
         self.seq_type = seq_type
         supported_sequence_types = ["XY8", "DROID60", "LG4", "CPMG"]
         if seq_type not in supported_sequence_types:
-            raise ValueError(
+            error = ValueError(
                 f"Sequence type {seq_type} not supported.\
                 Currently only {supported_sequence_types} are supported"
             )
+            logger.error(error)
+            raise error
 
         self.params = {}
         # delay1 pulse1 delay2 pulse2... pulseN delayN+1

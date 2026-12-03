@@ -3,13 +3,16 @@ This file handles the use of different synchronisers.
 By reading the parameters passed through the instructions file
 """
 
-import sys
 import importlib.util
+import logging
+import sys
 from pathlib import Path
 from types import ModuleType
 from typing import Any, Protocol, cast
 
 from qupyt.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 
 # pylint: disable=too-few-public-methods
@@ -35,7 +38,9 @@ class UserPulseSeqProtocol(Protocol):
 def _load_module_from_path(path: Path) -> ModuleType:
     spec = importlib.util.spec_from_file_location("user_pulse_seq", path)
     if spec is None or spec.loader is None:
-        raise ImportError(f"Module user_pulse_seq cannot be loaded from path {path}")
+        error = ImportError(f"Module user_pulse_seq cannot be loaded from path {path}")
+        logger.error(error)
+        raise error
     module = importlib.util.module_from_spec(spec)
     # Ensure the loader can execute the module
     if hasattr(spec.loader, "exec_module"):
@@ -44,10 +49,15 @@ def _load_module_from_path(path: Path) -> ModuleType:
         try:
             spec.loader.exec_module(module)
         except BaseException:
+            logger.exception(
+                f"Loading user pulse sequence {path}", extra={"right": "failed"}
+            )
             sys.modules.pop(spec.name, None)
             raise
     else:
-        raise ImportError("The loader for user_pulse_seq doesn't support execution")
+        error = ImportError("The loader for user_pulse_seq doesn't support execution")
+        logger.error(error)
+        raise error
     return module
 
 

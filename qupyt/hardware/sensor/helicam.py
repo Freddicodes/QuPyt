@@ -1,9 +1,10 @@
 import logging
 import platform
 import sys
+from pathlib import Path
 from time import time
 from typing import TYPE_CHECKING, Any
-from pathlib import Path
+
 import numpy as np
 
 from qupyt.exceptions import ConfigurationError
@@ -103,9 +104,11 @@ class HeliCam(Sensor, sensor_types=("HeliC3",)):
 
     def _set_number_measurements(self, number_measurements: int) -> None:
         if int(number_measurements) < 2 or int(number_measurements) % 2:
-            raise ConfigurationError(
+            error = ConfigurationError(
                 "number_measurements", number_measurements, "an even number >= 2"
             )
+            logger.error(error)
+            raise error
         self.settings["SensNFrames"] = int(number_measurements / 2)
         self.number_measurements = int(number_measurements)
 

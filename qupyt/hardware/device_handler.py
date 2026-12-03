@@ -262,9 +262,11 @@ class DynamicDeviceHandler(DeviceHandler):
                         )
                     else:
                         if len(value_range) != self.number_dynamic_steps:
-                            raise ValueError(
+                            error = ValueError(
                                 "Trying to set manual sweep value list. Please make sure the number of dynamic_steps matches the length of the provided list"
                             )
+                            logger.error(error)
+                            raise error
                         device["sweep_lists"][parameter][channel] = value_range
 
     @validate_call
@@ -285,4 +287,6 @@ class DynamicDeviceHandler(DeviceHandler):
             return [arg]
         if isinstance(arg, list):
             return [("channel_1", arg)]
-        raise ValueError("Dynamic parameter coercion failed")
+        error = ValueError("Dynamic parameter coercion failed")
+        logger.error(error)
+        raise error

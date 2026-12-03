@@ -28,16 +28,20 @@ def parse_awg_flag(selector: str, channels: list[int]) -> tuple[str, int | None]
         not isinstance(selector, str)
         or re.fullmatch(r"[ABCD](?:[12])?", selector) is None
     ):
-        raise ValueError(
+        error = ValueError(
             f"Invalid AWG flag selector {selector!r}; expected A, B, C, D "
             "or a flag followed by physical AWG channel 1 or 2 (for example A2)."
         )
+        logger.error(error)
+        raise error
     channel = int(selector[1]) if len(selector) == 2 else None
     if channel is not None and channel not in channels:
-        raise ValueError(
+        error = ValueError(
             f"AWG flag selector {selector!r} requests inactive AWG channel "
             f"{channel}; active channels are {channels}."
         )
+        logger.error(error)
+        raise error
     return selector[0], channel
 
 
@@ -81,6 +85,7 @@ class PulseSequenceYaml:
                 yaml.dump(sequence_instructions, file)
             return previous_sequence_instructions == sequence_instructions
         except FileNotFoundError:
+            logger.debug(f"No compile cache {self.yaml_file.with_suffix('.aux')} yet")
             with open(
                 self.yaml_file.with_suffix(".aux"), "w", encoding="utf-8"
             ) as file:
@@ -294,9 +299,11 @@ class PulseBlasterSequence:
                 # A block without pulses is a wait
                 if self.total_duration == "ignore":
                     # if not total duration is specified, we cannot know how long to wait
-                    raise ValueError(
+                    error = ValueError(
                         f"Block {block!r} has no pulses; it needs a total_duration."
                     )
+                    logger.error(error)
+                    raise error
                 self.ps[block] = {
                     "channel_bits": [0],
                     "durations": [self.total_duration],
@@ -374,7 +381,9 @@ class PulseBlasterSequence:
             return 1
         if event == "down":
             return -1
-        raise ValueError(f'No event {event}, options are "up" or "down"')
+        error = ValueError(f'No event {event}, options are "up" or "down"')
+        logger.error(error)
+        raise error
 
     def _compute_channel_bits(self) -> None:
         # Count open pulses per channel; a channel is on while its count > 0,

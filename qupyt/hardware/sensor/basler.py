@@ -61,6 +61,7 @@ class BaslerCam(Sensor, sensor_types=("Basler1920",)):
         try:
             self._configure(configuration)
         except BaseException:
+            logger.exception("Configuring Basler camera", extra={"right": "failed"})
             # The camera is owned exclusively; release it if setup fails
             self.close()
             raise
@@ -149,7 +150,9 @@ class BaslerCam(Sensor, sensor_types=("Basler1920",)):
         elif trigger_mode.lower() == "off":
             self.cam.TriggerMode.SetValue("Off")
         else:
-            raise ConfigurationError("trigger_mode", trigger_mode, ["on", "off"])
+            error = ConfigurationError("trigger_mode", trigger_mode, ["on", "off"])
+            logger.error(error)
+            raise error
 
     def _set_exposure_time(self, exposure_time: int) -> None:
         self.cam.ExposureTime.SetValue(exposure_time)

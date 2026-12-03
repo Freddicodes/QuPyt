@@ -2,8 +2,11 @@
 Helpers for importing optional hardware drivers.
 """
 
+import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
+
+logger = logging.getLogger(__name__)
 
 
 @contextmanager
@@ -26,6 +29,8 @@ def install_hint(extra: str | None = None, vendor: str | None = None) -> Iterato
             how = f"Install it with: pip install qupyt[{extra}]"
         else:
             how = vendor or ""
-        raise ImportError(
+        error = ImportError(
             f"{missing} is missing. {how}".strip(), name=exc.name
-        ) from exc
+        )
+        logger.error(error)
+        raise error from exc

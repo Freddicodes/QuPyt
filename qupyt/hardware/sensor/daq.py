@@ -164,9 +164,11 @@ class DAQ(Sensor, sensor_types=("DAQ",)):
             self.daq_task.stop()
         except Exception as excpt:
             self.daq_task.stop()
-            raise RuntimeError(
+            error = RuntimeError(
                 "Could not read DAQ. Please check your DAQ's connections."
-            ) from excpt
+            )
+            logger.error(error)
+            raise error from excpt
         return np.asarray(samples).reshape((len(samples), 1))
 
     def _set_min_voltage(self, min_voltage: float) -> None:

@@ -32,6 +32,10 @@ class WindFreakSNV(SignalSource, device_types=("WindFreakSNV",)):
         try:
             self._set_power_level(1)
         except serial.SerialException:
+            logger.exception(
+                f"Setting initial power level on WindFreak {self.address}",
+                extra={"right": "failed"},
+            )
             self.instance.close()
             raise
 
@@ -76,7 +80,9 @@ class WindFreakSNV(SignalSource, device_types=("WindFreakSNV",)):
     def _set_output_on_off(self, on_off: ParameterInput) -> None:
         _channel, on_off = on_off
         if on_off not in (0, 1):
-            raise ConfigurationError("output_on_off", on_off, [0, 1, True, False])
+            error = ConfigurationError("output_on_off", on_off, [0, 1, True, False])
+            logger.error(error)
+            raise error
         on_off = int(on_off)
         self.instance.write(f"o{on_off}".encode())
         logger.info("WindFreak set output to", extra={"right": "on" if on_off == 1 else "off"})
@@ -97,6 +103,10 @@ class WindFreakHDM(SignalSource, device_types=("WindFreakHDM",)):
         try:
             self._set_power_level(1)
         except serial.SerialException:
+            logger.exception(
+                f"Setting initial power level on WindFreak {self.address}",
+                extra={"right": "failed"},
+            )
             self.instance.close()
             raise
         self.attribute_map["power_level"] = self._set_power_level
@@ -142,7 +152,9 @@ class WindFreakHDM(SignalSource, device_types=("WindFreakHDM",)):
     def _set_output_on_off(self, on_off: ParameterInput) -> None:
         _channel, on_off = on_off
         if on_off not in (0, 1):
-            raise ConfigurationError("output_on_off", on_off, [0, 1, True, False])
+            error = ConfigurationError("output_on_off", on_off, [0, 1, True, False])
+            logger.error(error)
+            raise error
         on_off = int(on_off)
         self.instance.write(f"o{on_off}".encode())
         logger.info("WindFreak set output to", extra={"right": "on" if on_off == 1 else "off"})
@@ -230,6 +242,10 @@ class WindFreakSHDMini(SignalSource, device_types=("WindFreakSHDMini",)):
         try:
             self._set_power_level(1)
         except serial.SerialException:
+            logger.exception(
+                f"Setting initial power level on WindFreak {self.address}",
+                extra={"right": "failed"},
+            )
             self.instance.close()
             raise
         self.attribute_map["power_level"] = self._set_power_level
@@ -271,7 +287,9 @@ class WindFreakSHDMini(SignalSource, device_types=("WindFreakSHDMini",)):
     def _set_output_on_off(self, on_off: ParameterInput) -> None:
         _channel, on_off = on_off
         if on_off not in (0, 1):
-            raise ConfigurationError("output_on_off", on_off, [0, 1, True, False])
+            error = ConfigurationError("output_on_off", on_off, [0, 1, True, False])
+            logger.error(error)
+            raise error
         on_off = int(on_off)
         self.instance.write(f"E{on_off}".encode())
         logger.info("WindFreak set output to", extra={"right": "on" if on_off == 1 else "off"})

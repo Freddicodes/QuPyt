@@ -29,9 +29,11 @@ class VisaObject:
         self.handle = handle
         self.s_type = s_type
         if self.s_type not in self.known_s_types:
-            raise ConfigurationError(
+            error = ConfigurationError(
                 "the VISA device type", self.s_type, self.known_s_types
             )
+            logger.error(error)
+            raise error
         self.command: dict[str, str]
         self._get_instructions()
         with install_hint("visa"):

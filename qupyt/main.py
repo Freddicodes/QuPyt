@@ -156,6 +156,7 @@ def _read_instruction_file(path: Path) -> dict | None:
             with open(path, "r", encoding="utf-8") as file:
                 params = yaml.safe_load(file)
         except (FileNotFoundError, yaml.YAMLError) as excpt:
+            logger.debug(f"Reading {path} failed (attempt {attempt + 1}): {excpt!r}")
             problem = repr(excpt)
             continue
         if isinstance(params, dict):
@@ -189,17 +190,21 @@ def _ensure_same_values_for_loop_and_data(params: dict[str, Any]) -> None:
     loop_value = int(params["dynamic_steps"])
     data_value = int(data_config["dynamic_steps"])
     if loop_value != data_value:
-        raise ValueError(
+        error = ValueError(
             f"dynamic_steps ({loop_value}) does not match data.dynamic_steps ({data_value})"
         )
+        logger.error(error)
+        raise error
 
     # Optional on both sides: run_measurement and Data default to 1
     loop_value = int(params.get("pulse_sequence_steps", 1))
     data_value = int(data_config.get("ps_steps", 1))
     if loop_value != data_value:
-        raise ValueError(
+        error = ValueError(
             f"pulse_sequence_steps ({loop_value}) does not match data.ps_steps ({data_value})"
         )
+        logger.error(error)
+        raise error
 
 
 def parse_input() -> None:

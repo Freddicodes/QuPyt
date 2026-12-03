@@ -47,13 +47,17 @@ def _validate_awg_limit(value: Any, key: str, device_type: str) -> int:
     try:
         limit = int(value)
     except (TypeError, ValueError) as exc:
-        raise ValueError(
+        error = ValueError(
             f"{key} must be an integer AWG limit for {device_type}, got {value!r}."
-        ) from exc
+        )
+        logger.error(error)
+        raise error from exc
     if limit <= 0:
-        raise ValueError(
+        error = ValueError(
             f"{key} must be a positive AWG limit for {device_type}, got {limit}."
         )
+        logger.error(error)
+        raise error
     logger.info("%s configured %s=%s", device_type, key, limit)
     return limit
 
@@ -111,23 +115,29 @@ class Synchroniser(ABC, ConfigurationMixin):
         if not isinstance(synchroniser_types, tuple) or not all(
             isinstance(t, str) for t in synchroniser_types
         ):
-            raise TypeError(
+            error = TypeError(
                 f"{cls.__name__}: synchroniser_types must be a tuple, got {synchroniser_types!r}"
             )
+            logger.error(error)
+            raise error
         super().__init_subclass__(**kwargs)
         cls.synchroniser_types = synchroniser_types
 
         if len(set(synchroniser_types)) != len(synchroniser_types):
-            raise TypeError(
+            error = TypeError(
                 f"Tried to register duplicate synchroniser types by '{cls.__name__}'"
             )
+            logger.error(error)
+            raise error
 
         for name in synchroniser_types:
             if name in Synchroniser._registry:
-                raise TypeError(
+                error = TypeError(
                     f"Synchroniser type {name!r} already registered by "
                     f"{Synchroniser._registry[name].__name__}"
                 )
+                logger.error(error)
+                raise error
         for name in synchroniser_types:
             Synchroniser._registry[name] = cls
 

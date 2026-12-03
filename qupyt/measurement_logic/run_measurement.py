@@ -45,11 +45,13 @@ def __check_average_is_divisible_by_chunks(save_in_chunks: int, averages: int) -
     saved. ``save_in_chunks == 0`` disables chunking and is always valid.
     """
     if save_in_chunks and averages % save_in_chunks != 0:
-        raise ValueError(
+        error = ValueError(
             f"averages ({averages}) must be divisible by "
             f"data.save_in_chunks ({save_in_chunks}), otherwise chunks mix "
             "dynamic steps and the last partial chunk is lost."
         )
+        logger.error(error)
+        raise error
 
 
 def _unique_filename(experiment_type: str, timestamp: str) -> str:

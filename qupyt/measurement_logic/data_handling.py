@@ -59,8 +59,10 @@ class Data(ConfigurationMixin):
 
     def _set_number_dynamic_steps(self, number_dynamic_steps: int) -> None:
         if number_dynamic_steps < 1:
-            raise ValueError("""Cannot have fewer than 1 dynamic steps. This will result in an empty measurement.
+            error = ValueError("""Cannot have fewer than 1 dynamic steps. This will result in an empty measurement.
             If you measure just one step, this is still ONE dynamic step. The first of one.""")
+            logger.error(error)
+            raise error
         self.number_dynamic_steps = int(number_dynamic_steps)
 
     def _set_number_pulse_sequences(self, number_pulse_sequences: int) -> None:
@@ -108,10 +110,12 @@ class Data(ConfigurationMixin):
 
         # check that number of measurements is divisible by reference channels
         if self.number_measurements % self.reference_channels:
-            raise ValueError(
+            error = ValueError(
                 f"Your number of measurements {self.number_measurements} is not divisible by the number of channels {self.reference_channels}."
                 " Please make sure the number of measurements you want to record can be distributed across the reference channels (i.e. number_measurements is divisible by reference_channels)."
             )
+            logger.error(error)
+            raise error
         measurements_per_channel = self.number_measurements // self.reference_channels
 
         if self.averaging_mode == "sum":

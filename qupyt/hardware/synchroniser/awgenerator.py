@@ -175,10 +175,12 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
                 seqname, logical_steps, nongatereps=nongatereps
             )
             return
-        raise ValueError(
+        error = ValueError(
             f"Unsupported awg_sequence_mode: {mode!r}. Supported values are "
             "'flat' and 'repeated_child'."
         )
+        logger.error(error)
+        raise error
 
     def _sequence_flat(
         self,
@@ -187,11 +189,13 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
         nongatereps: int = 1,
     ) -> None:
         if len(logical_steps) > self.awg_max_sequence_steps:
-            raise ValueError(
+            error = ValueError(
                 f"Expanded AWG sequence has {len(logical_steps)} steps, exceeding "
                 f"the configured AWG limit of {self.awg_max_sequence_steps}. Enable "
                 "awg_sequence_mode: repeated_child or reduce the sequence."
             )
+            logger.error(error)
+            raise error
         logger.info("Tek AWG sequence mode: flat; logical_steps=%s", len(logical_steps))
         # AWG70K sequence assets have one or more tracks. Each active AWG output
         # is assigned one track of the same sequence asset via SOURCE:CASS.
@@ -364,11 +368,13 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
 
     def _get_logical_awg_steps(self) -> list[AWGenerator.AWGSequenceStep]:
         if len(self.wavenames) != len(self.seqrepeats):
-            raise ValueError(
+            error = ValueError(
                 "Tek AWG sequence metadata mismatch: "
                 f"{len(self.wavenames)} waveform names but "
                 f"{len(self.seqrepeats)} repeat counts."
             )
+            logger.error(error)
+            raise error
         self._validate_flag_channels()
         for selectors in self.flag_values.values():
             for selector in selectors:
@@ -388,12 +394,16 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
 
     def _validate_awg_repeat_count(self, repeat: int, context: str) -> None:
         if repeat <= 0:
-            raise ValueError(f"Tek AWG {context} repeat count must be positive.")
+            error = ValueError(f"Tek AWG {context} repeat count must be positive.")
+            logger.error(error)
+            raise error
         if repeat > self.awg_max_step_repeat:
-            raise ValueError(
+            error = ValueError(
                 f"Tek AWG {context} repeat count {repeat} exceeds the "
                 f"configured AWG limit of {self.awg_max_step_repeat}."
             )
+            logger.error(error)
+            raise error
 
     def _validate_repeated_child_region(
         self, steps: list[AWGenerator.AWGSequenceStep]
@@ -405,51 +415,65 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
     ]:
         config = self.sequence_options.get("awg_repeated_child", {})
         if not isinstance(config, dict):
-            raise ValueError(
+            error = ValueError(
                 "awg_repeated_child must be a mapping with prefix_steps, "
                 "child_steps, and optionally repetitions."
             )
+            logger.error(error)
+            raise error
         try:
             prefix_steps = int(config.get("prefix_steps", 0))
             child_steps = int(config["child_steps"])
         except KeyError as exc:
-            raise ValueError(
+            error = ValueError(
                 "awg_repeated_child requires child_steps for repeated_child mode."
-            ) from exc
+            )
+            logger.error(error)
+            raise error from exc
         repetitions_config = config.get("repetitions")
         if prefix_steps < 0:
-            raise ValueError(
+            error = ValueError(
                 f"awg_repeated_child prefix_steps must be >= 0, got {prefix_steps}."
             )
+            logger.error(error)
+            raise error
         if child_steps <= 0:
-            raise ValueError(
+            error = ValueError(
                 f"awg_repeated_child child_steps must be > 0, got {child_steps}."
             )
+            logger.error(error)
+            raise error
         if child_steps > self.awg_max_sequence_steps:
-            raise ValueError(
+            error = ValueError(
                 f"Repeated child sequence has {child_steps} steps, exceeding "
                 f"the configured AWG limit of {self.awg_max_sequence_steps}."
             )
+            logger.error(error)
+            raise error
         if prefix_steps + child_steps > len(steps):
-            raise ValueError(
+            error = ValueError(
                 "awg_repeated_child prefix_steps + child_steps exceeds the "
                 f"logical sequence length: {prefix_steps} + {child_steps} > "
                 f"{len(steps)}."
             )
+            logger.error(error)
+            raise error
         child = steps[prefix_steps : prefix_steps + child_steps]
         if repetitions_config is None:
             repetitions = self._infer_child_repetitions(steps, prefix_steps, child)
         else:
             repetitions = int(repetitions_config)
             if repetitions <= 0:
-                raise ValueError(
+                error = ValueError(
                     f"awg_repeated_child repetitions must be > 0, got {repetitions}."
                 )
+                logger.error(error)
+                raise error
             expected_end = prefix_steps + repetitions * child_steps
             if expected_end > len(steps):
                 available_steps = len(steps) - prefix_steps
                 max_complete_repetitions = available_steps // child_steps
-                raise ValueError(
+                error = ValueError(
                     "awg_repeated_child does not match the expanded logical "
                     "sequence. The configured repeated region would end after "
                     f"{prefix_steps} + {repetitions} * {child_steps} = "
@@ -461,24 +485,30 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
                     "len(cycle_order)/child_steps are calculated from the same "
                     "sequence that is written to sequencing_order."
                 )
+                logger.error(error)
+                raise error
             for repetition_index in range(repetitions):
                 start = prefix_steps + repetition_index * child_steps
                 current_child = steps[start : start + child_steps]
                 if current_child != child:
-                    raise ValueError(
+                    error = ValueError(
                         "Repeated child block mismatch at repetition "
                         f"{repetition_index + 1}. Waveform names, repeat counts, "
                         "and flags must match exactly for repeated_child mode."
                     )
+                    logger.error(error)
+                    raise error
         self._validate_awg_repeat_count(repetitions, "child-sequence parent")
         suffix_start = prefix_steps + repetitions * child_steps
         suffix = steps[suffix_start:]
         compact_body_steps = prefix_steps + 1 + len(suffix)
         if compact_body_steps > self.awg_max_sequence_steps:
-            raise ValueError(
+            error = ValueError(
                 f"Compact AWG parent/body sequence has {compact_body_steps} steps, "
                 f"exceeding the configured AWG limit of {self.awg_max_sequence_steps}."
             )
+            logger.error(error)
+            raise error
         return steps[:prefix_steps], child, repetitions, suffix
 
     def _infer_child_repetitions(
@@ -494,10 +524,12 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
             repetitions += 1
             start += child_steps
         if repetitions < 2:
-            raise ValueError(
+            error = ValueError(
                 "Could not infer awg_repeated_child repetitions: at least two "
                 "identical child occurrences are required."
             )
+            logger.error(error)
+            raise error
         return repetitions
 
     def _load_awg_sequence_options(self, ps_yaml_file: Path) -> dict[str, Any]:
@@ -518,6 +550,7 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
             try:
                 code = int(code_text)
             except ValueError:
+                logger.debug(f"AWG error response without numeric code: {response!r}")
                 errors.append(response)
                 break
             if code == 0:
@@ -528,9 +561,11 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
     def _raise_on_awg_errors(self, context: str) -> None:
         errors = self._read_awg_errors()
         if errors:
-            raise RuntimeError(
+            error = RuntimeError(
                 f"Tektronix AWG reported errors during {context}: " + "; ".join(errors)
             )
+            logger.error(error)
+            raise error
 
     def _load_sequence_block(self, seqname: Path) -> None:
         block = np.load(seqname)
@@ -632,6 +667,9 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
         try:
             identity = self._query_awg_identity()
         except Exception:
+            logger.debug(
+                "AWG identity query failed; skipping the channel check", exc_info=True
+            )
             return
         available_channels = self._detect_awg70000_available_channels(identity)
         if available_channels is None:
@@ -640,11 +678,13 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
             channel for channel in self.channels if channel in available_channels
         ]
         if not usable_channels:
-            raise ValueError(
+            error = ValueError(
                 "Configured Tek AWG channels do not match the detected "
                 f"AWG70000-series outputs. channels={self.channels}, "
                 f"available_channels={available_channels}, idn={identity.strip()!r}."
             )
+            logger.error(error)
+            raise error
         if usable_channels != self.channels:
             message = (
                 "Restricting Tek AWG channels to detected AWG70000-series "
@@ -676,6 +716,9 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
         try:
             identity = self._query_awg_identity()
         except Exception:
+            logger.debug(
+                "AWG identity query failed; skipping the model check", exc_info=True
+            )
             return
         if "AWG5202" in identity:
             message = (
@@ -719,6 +762,7 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
                     try:
                         markers[-j, i] = int(num[-(j + 4)])
                     except Exception:
+                        logger.debug(f"Marker byte {mark} has fewer marker bits")
                         break
 
         plt.plot(np.asarray(analog) * 0.5 + 4)

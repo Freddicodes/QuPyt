@@ -62,11 +62,13 @@ class GenICamHarvester(Sensor, sensor_types=("EoSense1.1CXP",)):
             from harvesters.core import Harvester
 
         if not configuration or "GenTL_producer_cti" not in configuration:
-            raise ConfigurationError(
+            error = ConfigurationError(
                 "GenTL_producer_cti",
                 None,
                 "the path to the GenTL producer (.cti) file (required)",
             )
+            logger.error(error)
+            raise error
         self.harvester = Harvester()
         self.cti_file = configuration["GenTL_producer_cti"]
         try:
@@ -82,6 +84,7 @@ class GenICamHarvester(Sensor, sensor_types=("EoSense1.1CXP",)):
         try:
             self._configure(configuration)
         except BaseException:
+            logger.exception("Configuring GenICam camera", extra={"right": "failed"})
             self.close()
             raise
 

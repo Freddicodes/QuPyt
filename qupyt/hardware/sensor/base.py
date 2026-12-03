@@ -60,23 +60,29 @@ class Sensor(ABC, ConfigurationMixin):
         if not isinstance(sensor_types, tuple) or not all(
             isinstance(t, str) for t in sensor_types
         ):
-            raise TypeError(
+            error = TypeError(
                 f"{cls.__name__}: sensor_type must be a tuple, got {sensor_types!r}"
             )
+            logger.error(error)
+            raise error
         super().__init_subclass__(**kwargs)
         cls.sensor_types = sensor_types
 
         if len(set(sensor_types)) != len(sensor_types):
-            raise TypeError(
+            error = TypeError(
                 f"Tried to register duplicate sensor types by '{cls.__name__}'"
             )
+            logger.error(error)
+            raise error
 
         for name in sensor_types:
             if name in Sensor._registry:
-                raise TypeError(
+                error = TypeError(
                     f"Sensor type {name!r} already registered by "
                     f"{Sensor._registry[name].__name__}"
                 )
+                logger.error(error)
+                raise error
         for name in sensor_types:
             Sensor._registry[name] = cls
 

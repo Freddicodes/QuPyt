@@ -97,17 +97,21 @@ class MockGenerator(Synchroniser, synchroniser_types=("MockSynchroniser",)):
             logger.info("MockSynchroniser AWG sequence mode: flat")
             return
         if mode != "repeated_child":
-            raise ValueError(
+            error = ValueError(
                 f"Unsupported awg_sequence_mode for MockSynchroniser: {mode!r}. "
                 "Supported values are 'flat' and 'repeated_child'."
             )
+            logger.error(error)
+            raise error
 
         if len(sequence_order) != len(sequencing_repeats):
-            raise ValueError(
+            error = ValueError(
                 "MockSynchroniser sequence metadata mismatch: "
                 f"{len(sequence_order)} sequence entries but "
                 f"{len(sequencing_repeats)} repeat counts."
             )
+            logger.error(error)
+            raise error
 
         previous_options = getattr(self, "sequence_options", {})
         self.sequence_options = {
@@ -144,14 +148,18 @@ class MockGenerator(Synchroniser, synchroniser_types=("MockSynchroniser",)):
 
     def _validate_awg_repeat_count(self, repeat: int, context: str) -> None:
         if repeat <= 0:
-            raise ValueError(
+            error = ValueError(
                 f"MockSynchroniser AWG {context} repeat count must be positive."
             )
+            logger.error(error)
+            raise error
         if repeat > self.max_step_repeat:
-            raise ValueError(
+            error = ValueError(
                 f"MockSynchroniser AWG {context} repeat count {repeat} exceeds "
                 f"the configured AWG limit of {self.max_step_repeat}."
             )
+            logger.error(error)
+            raise error
 
     def _set_max_sequence_steps(self, max_sequence_steps: int) -> None:
         self.max_sequence_steps = _validate_awg_limit(
@@ -177,38 +185,50 @@ class MockGenerator(Synchroniser, synchroniser_types=("MockSynchroniser",)):
     ]:
         config = self.sequence_options.get("awg_repeated_child", {})
         if not isinstance(config, dict):
-            raise ValueError(
+            error = ValueError(
                 "awg_repeated_child must be a mapping with prefix_steps, "
                 "child_steps, and optionally repetitions."
             )
+            logger.error(error)
+            raise error
         try:
             prefix_steps = int(config.get("prefix_steps", 0))
             child_steps = int(config["child_steps"])
         except KeyError as exc:
-            raise ValueError(
+            error = ValueError(
                 "awg_repeated_child requires child_steps for repeated_child mode."
-            ) from exc
+            )
+            logger.error(error)
+            raise error from exc
 
         repetitions_config = config.get("repetitions")
         if prefix_steps < 0:
-            raise ValueError(
+            error = ValueError(
                 f"awg_repeated_child prefix_steps must be >= 0, got {prefix_steps}."
             )
+            logger.error(error)
+            raise error
         if child_steps <= 0:
-            raise ValueError(
+            error = ValueError(
                 f"awg_repeated_child child_steps must be > 0, got {child_steps}."
             )
+            logger.error(error)
+            raise error
         if child_steps > self.max_sequence_steps:
-            raise ValueError(
+            error = ValueError(
                 f"Repeated child sequence has {child_steps} steps, exceeding "
                 f"the configured AWG limit of {self.max_sequence_steps}."
             )
+            logger.error(error)
+            raise error
         if prefix_steps + child_steps > len(steps):
-            raise ValueError(
+            error = ValueError(
                 "awg_repeated_child prefix_steps + child_steps exceeds the "
                 f"logical sequence length: {prefix_steps} + {child_steps} > "
                 f"{len(steps)}."
             )
+            logger.error(error)
+            raise error
 
         child = steps[prefix_steps : prefix_steps + child_steps]
         if repetitions_config is None:
@@ -216,14 +236,16 @@ class MockGenerator(Synchroniser, synchroniser_types=("MockSynchroniser",)):
         else:
             repetitions = int(repetitions_config)
             if repetitions <= 0:
-                raise ValueError(
+                error = ValueError(
                     f"awg_repeated_child repetitions must be > 0, got {repetitions}."
                 )
+                logger.error(error)
+                raise error
             expected_end = prefix_steps + repetitions * child_steps
             if expected_end > len(steps):
                 available_steps = len(steps) - prefix_steps
                 max_complete_repetitions = available_steps // child_steps
-                raise ValueError(
+                error = ValueError(
                     "awg_repeated_child does not match the expanded logical "
                     "sequence. The configured repeated region would end after "
                     f"{prefix_steps} + {repetitions} * {child_steps} = "
@@ -235,25 +257,31 @@ class MockGenerator(Synchroniser, synchroniser_types=("MockSynchroniser",)):
                     "len(cycle_order)/child_steps are calculated from the same "
                     "sequence that is written to sequencing_order."
                 )
+                logger.error(error)
+                raise error
             for repetition_index in range(repetitions):
                 start = prefix_steps + repetition_index * child_steps
                 current_child = steps[start : start + child_steps]
                 if current_child != child:
-                    raise ValueError(
+                    error = ValueError(
                         "Repeated child block mismatch at repetition "
                         f"{repetition_index + 1}. Sequence names and repeat "
                         "counts must match exactly for repeated_child mode."
                     )
+                    logger.error(error)
+                    raise error
 
         self._validate_awg_repeat_count(repetitions, "child-sequence parent")
         suffix_start = prefix_steps + repetitions * child_steps
         suffix = steps[suffix_start:]
         compact_body_steps = prefix_steps + 1 + len(suffix)
         if compact_body_steps > self.max_sequence_steps:
-            raise ValueError(
+            error = ValueError(
                 f"Compact AWG parent/body sequence has {compact_body_steps} steps, "
                 f"exceeding the configured AWG limit of {self.max_sequence_steps}."
             )
+            logger.error(error)
+            raise error
         return steps[:prefix_steps], child, repetitions, suffix
 
     def _infer_child_repetitions(
@@ -269,10 +297,12 @@ class MockGenerator(Synchroniser, synchroniser_types=("MockSynchroniser",)):
             repetitions += 1
             start += child_steps
         if repetitions < 2:
-            raise ValueError(
+            error = ValueError(
                 "Could not infer awg_repeated_child repetitions: at least two "
                 "identical child occurrences are required."
             )
+            logger.error(error)
+            raise error
         return repetitions
 
     def run(self) -> None:

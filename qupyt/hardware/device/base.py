@@ -56,23 +56,29 @@ class Device(ABC, ConfigurationMixin):
         if not isinstance(device_types, tuple) or not all(
             isinstance(t, str) for t in device_types
         ):
-            raise TypeError(
+            error = TypeError(
                 f"{cls.__name__}: device_types must be a tuple of str, got {device_types!r}"
             )
+            logger.error(error)
+            raise error
         super().__init_subclass__(**kwargs)
         cls.device_types = device_types
 
         if len(set(device_types)) != len(device_types):
-            raise TypeError(
+            error = TypeError(
                 f"Tried to register duplicate device types by '{cls.__name__}'"
             )
+            logger.error(error)
+            raise error
 
         for name in device_types:
             if name in Device._registry:
-                raise TypeError(
+                error = TypeError(
                     f"Device type {name!r} already registered by "
                     f"{Device._registry[name].__name__}"
                 )
+                logger.error(error)
+                raise error
         for name in device_types:
             Device._registry[name] = cls
 
