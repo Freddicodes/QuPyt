@@ -3,7 +3,7 @@ import pickle
 from dataclasses import dataclass
 from pathlib import Path
 from time import time
-from typing import Any, Self
+from typing import Any
 
 import numpy as np
 import yaml
@@ -378,7 +378,7 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
     def _get_awg_sequence_mode(self) -> str:
         return str(self.sequence_options.get("awg_sequence_mode", "flat"))
 
-    def _get_logical_awg_steps(self) -> list[Self.AWGSequenceStep]:
+    def _get_logical_awg_steps(self) -> list[AWGenerator.AWGSequenceStep]:
         if len(self.wavenames) != len(self.seqrepeats):
             raise ValueError(
                 "Tek AWG sequence metadata mismatch: "
@@ -394,7 +394,7 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
             repeat = int(repeat)
             self._validate_awg_repeat_count(repeat, f"step {len(steps) + 1}")
             steps.append(
-                Self.AWGSequenceStep(
+                AWGenerator.AWGSequenceStep(
                     waveform=str(wavename),
                     repeat=repeat,
                     flags=tuple(sorted(self.flag_values.get(wavename, []))),
