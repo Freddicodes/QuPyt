@@ -15,6 +15,7 @@ from qupyt.hardware.visa_handler import VisaObject
 from qupyt.pulse_sequences.sequence_designer import (
     PulseSequenceYaml,
     parse_awg_flag,
+    resolve_sequence_file,
 )
 from qupyt.utils.imports import install_hint
 
@@ -516,9 +517,7 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
         return repetitions
 
     def _load_awg_sequence_options(self, ps_yaml_file: Path) -> dict[str, Any]:
-        yaml_file = Path(ps_yaml_file)
-        if not yaml_file.is_absolute():
-            yaml_file = get_settings().sequence_dir / yaml_file
+        yaml_file = resolve_sequence_file(ps_yaml_file)
         with open(yaml_file, "r", encoding="utf-8") as file:
             sequence_instructions = yaml.safe_load(file)
         return {

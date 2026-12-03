@@ -14,6 +14,15 @@ from qupyt.config import get_settings
 logger = logging.getLogger(__name__)
 
 
+def resolve_sequence_file(yaml_file: Path | str | None) -> Path:
+    if yaml_file is None:
+        yaml_file = "sequence_0.yaml"
+    yaml_file = Path(yaml_file)
+    if not yaml_file.is_absolute():
+        yaml_file = get_settings().sequence_dir / yaml_file
+    return yaml_file
+
+
 def parse_awg_flag(selector: str, channels: list[int]) -> tuple[str, int | None]:
     """Parse a flag selector; its suffix is a physical AWG source channel."""
     if (
@@ -44,9 +53,9 @@ class PulseSequenceYaml:
         #  There is one analog channel per source but mulitple makers etc.
         awg_sources: list[int],
         samprate: float,  # = 5e9,
-        yaml_file: Path = get_settings().sequence_dir / "sequence_0.yaml",
+        yaml_file: Path | str | None = None,
     ) -> None:
-        self.yaml_file = yaml_file
+        self.yaml_file = resolve_sequence_file(yaml_file)
         self.awg_sources = awg_sources
         self.channel_mapping = channel_mapping
         self.samp_rate = float(samprate)  # samples per second
@@ -273,8 +282,11 @@ class PulseBlasterSequence:
     def __init__(
         self,
         channel_mapping: dict[str, Any],
-        yaml_file: Path = get_settings().sequence_dir / "sequence_0.yaml",
+        yaml_file: Path | str | None = None,
     ) -> None:
+        self.yaml_sequence: dict[str, Any] = self._load_yaml_sequence(
+            resolve_sequence_file(yaml_file)
+        )
         self.event_times: list[float] = []
         self.event_durations: list[float] = []
         self.event_channel: list[str] = []
@@ -283,7 +295,6 @@ class PulseBlasterSequence:
         self.segment_durations: list[float] = []
         self.channel_mapping = channel_mapping
         self.ps: dict[str, Any] = {}
-        self.yaml_sequence: dict[str, Any] = self._load_yaml_sequence(yaml_file)
         self.total_duration = self.yaml_sequence["total_duration"]
 
     def _load_yaml_sequence(self, path: Path) -> dict[str, Any]:
