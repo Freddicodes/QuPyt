@@ -1,6 +1,5 @@
 import ctypes
 import logging
-import sys
 from typing import Any
 
 import yaml
