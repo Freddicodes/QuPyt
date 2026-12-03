@@ -164,6 +164,7 @@ class PulseSequence:
 
         #  5 => 1 for analog, 4 for 8 bit marker.
         self.pulses = np.zeros((numseqs, 5 * len(self.awg_sources), self.num_points))
+        self.occupied = np.zeros(self.pulses.shape, dtype=bool)
         self.sequencer = None
         self.sequencernames = None
         self.flag_channels: Any
@@ -233,14 +234,32 @@ class PulseSequence:
             )
         else:
             fr = 1
-        try:
-            self.pulses[
-                numseq[0] : numseq[1], channel, int(start) : int(start + duration)
-            ] = amplitude * fr
-        except Exception:
-            self.pulses[numseq, channel, int(start) : int(start + duration)] = (
-                amplitude * fr
+
+        if isinstance(numseq, (tuple, list)):
+            seq_index = slice(numseq[0], numseq[1])
+        else:
+            seq_index = numseq
+
+        samples = slice(int(start), int(start + duration))
+
+        if self.occupied[seq_index, channel, samples].any():
+            logger.warning(
+                f"Overlapping pulses on AWG channel {channel} "
+                f"(sequence {numseq}, samples {samples.start}-{samples.stop})"
             )
+            self.warning_counter += 1
+        self.occupied[seq_index, channel, samples] = True
+
+        if channel % 5 == 0:
+            # Analog channel
+            self.pulses[seq_index, channel, samples] += amplitude * fr
+            if np.abs(self.pulses[seq_index, channel, samples]).max(initial=0) > 1:
+                logger.warning(
+                    f"Analog channel {channel} exceeds full scale (|amplitude| > 1)"
+                )
+                self.warning_counter += 1
+        else:
+            self.pulses[seq_index, channel, samples] = amplitude * fr
 
     def make(self, name: str) -> None:
         logger.info(
