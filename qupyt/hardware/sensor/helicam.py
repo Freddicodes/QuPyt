@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 from pathlib import Path
 import numpy as np
 
+from qupyt.exceptions import ConfigurationError
 from qupyt.utils.imports import install_hint
 
 from .base import Sensor
@@ -100,6 +101,10 @@ class HeliCam(Sensor, sensor_types=("HeliC3",)):
         self.settings["SensNavM2"] = int(SensNavM2)
 
     def _set_number_measurements(self, number_measurements: int) -> None:
+        if int(number_measurements) < 2 or int(number_measurements) % 2:
+            raise ConfigurationError(
+                "number_measurements", number_measurements, "an even number >= 2"
+            )
         self.settings["SensNFrames"] = int(number_measurements / 2)
         self.number_measurements = int(number_measurements)
 
