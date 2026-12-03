@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import logging
 from abc import ABC, abstractmethod
 from pathlib import Path
@@ -33,9 +31,9 @@ def _validate_synchroniser_sequence_mode(
             f"awg_sequence_mode: {mode} is not supported by {device_type}. "
             f"Supported modes for {device_type}: {', '.join(supported_modes)}."
         )
-        logging.error(message)
+        logger.error(message)
         raise ValueError(message)
-    logging.info("%s accepted awg_sequence_mode=%s", device_type, mode)
+    logger.info("%s accepted awg_sequence_mode=%s", device_type, mode)
     return mode
 
 
@@ -56,7 +54,7 @@ def _validate_awg_limit(value: Any, key: str, device_type: str) -> int:
         raise ValueError(
             f"{key} must be a positive AWG limit for {device_type}, got {limit}."
         )
-    logging.info("%s configured %s=%s", device_type, key, limit)
+    logger.info("%s configured %s=%s", device_type, key, limit)
     return limit
 
 
