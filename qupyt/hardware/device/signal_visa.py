@@ -296,7 +296,10 @@ class SMAandSMBVisaSignalSource(VisaSignalSource, device_types=("SMA", "SMB")):
 
 
 class TekAWGSignalSource(VisaSignalSource, device_types=("TekAWG",)):
-    pass
+    def __init__(self, address: str, device_type: str, configuration: dict[str, Any]) -> None:
+        super().__init__(address, device_type, configuration)
+        del self.attribute_map["amplitude"]
+        del self.attribute_map["frequency"]
 
 
 class SRSSignalSource(VisaSignalSource, device_types=("SRS",)):
