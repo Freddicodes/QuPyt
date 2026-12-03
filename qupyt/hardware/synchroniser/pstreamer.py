@@ -23,6 +23,7 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
         self._pulsestreamer = pulsestreamer
         super().__init__(configuration, channel_mapping)
         self.channel_mapping = channel_mapping
+        self.sequence = None
         self._update_from_configuration(configuration)
         self.initial_configuration_dict = configuration
         if configuration["address"] == "None":
@@ -290,6 +291,9 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
         send trigger + play sequence one time.
         For now pass, write it later.
         """
+        if self.sequence is None:
+            raise RuntimeError("No pulse sequence loaded; the PulseStreamer needs synchroniser.upload: true")
+
         try:
             # never runs the seq
             n_runs = 1
