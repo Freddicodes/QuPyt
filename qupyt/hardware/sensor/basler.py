@@ -89,6 +89,7 @@ class BaslerCam(Sensor, sensor_types=("Basler1920",)):
         self.cam.OffsetY.SetValue(0)
         self.cam.Height.SetValue(540)
         self.cam.Width.SetValue(220)
+        self.roi_shape = [self.cam.Height.GetValue(), self.cam.Width.GetValue()]
         self.cam.ExposureTime.SetValue(700)
 
     def _configure_const(self) -> None:
