@@ -1,7 +1,9 @@
 import logging
+import platform
+import sys
 from time import time
 from typing import TYPE_CHECKING, Any
-
+from pathlib import Path
 import numpy as np
 
 from qupyt.utils.imports import install_hint
@@ -12,6 +14,11 @@ if TYPE_CHECKING:
     from qupyt.hardware.synchroniser.base import Synchroniser
 
 logger = logging.getLogger(__name__)
+
+if platform.system() == "Windows":
+    HELIC_WRAPPER_DIR = Path(r"C:\Program Files\Heliotis\heliCam\Python\wrapper")
+else:
+    HELIC_WRAPPER_DIR = Path("/usr/share/libhelic/python/wrapper")
 
 
 class HeliCam(Sensor, sensor_types=("HeliC3",)):
@@ -48,6 +55,8 @@ class HeliCam(Sensor, sensor_types=("HeliC3",)):
     """
 
     def __init__(self, configuration: dict[str, Any]) -> None:
+        if HELIC_WRAPPER_DIR.is_dir() and str(HELIC_WRAPPER_DIR) not in sys.path:
+            sys.path.insert(0, str(HELIC_WRAPPER_DIR))
         with install_hint(vendor="Install the libHeLIC Python package from Heliotis."):
             import libHeLIC as heli
 
