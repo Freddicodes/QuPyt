@@ -413,12 +413,12 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
             )
 
     def _validate_repeated_child_region(
-        self, steps: list[Self.AWGSequenceStep]
+        self, steps: list[AWGenerator.AWGSequenceStep]
     ) -> tuple[
-        list[Self.AWGSequenceStep],
-        list[Self.AWGSequenceStep],
+        list[AWGenerator.AWGSequenceStep],
+        list[AWGenerator.AWGSequenceStep],
         int,
-        list[Self.AWGSequenceStep],
+        list[AWGenerator.AWGSequenceStep],
     ]:
         config = self.sequence_options.get("awg_repeated_child", {})
         if not isinstance(config, dict):
