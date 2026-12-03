@@ -83,10 +83,7 @@ class VisaSignalSource(VisaObject, SignalSource):
 
 
 class AFGSignalSource(VisaSignalSource, PhaseMixin, device_types=("TekAFG",)):
-    jls_extract_var = (
-        """Special class for TekAFG to enable gating and output phase control."""
-    )
-    jls_extract_var
+    """Special class for TekAFG to enable gating and output phase control."""
 
     def __init__(
         self, address: str, device_type: str, configuration: dict[str, Any]
