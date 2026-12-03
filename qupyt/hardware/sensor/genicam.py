@@ -1,5 +1,7 @@
 from typing import TYPE_CHECKING, Any
 
+from qupyt.exceptions import ConfigurationError
+
 from .base import Sensor
 
 if TYPE_CHECKING:
@@ -57,6 +59,12 @@ class GenICamHarvester(Sensor, sensor_types=("EoSense1.1CXP",)):
         with install_hint("genicam"):
             from harvesters.core import Harvester
 
+        if not configuration or "GenTL_producer_cti" not in configuration:
+            raise ConfigurationError(
+                "GenTL_producer_cti",
+                None,
+                "the path to the GenTL producer (.cti) file (required)",
+            )
         self.harvester = Harvester()
         self.cti_file = configuration["GenTL_producer_cti"]
         try:
