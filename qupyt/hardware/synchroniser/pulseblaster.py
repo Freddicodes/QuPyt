@@ -52,7 +52,7 @@ class PulseBlaster(Synchroniser, synchroniser_types=("PulseBlaster",)):
 
         self._spapi = spapi
         self.device_type: str = "PulseBlaster"
-        self.samprate: float = 500  # MHz
+        self.sampling_rate_mhz: float = 500  # MHz
         self.pb_min_instr_clk_cycles = 5
         self.channel_mapping = channel_mapping
         Synchroniser.__init__(self, configuration, channel_mapping)
@@ -148,7 +148,7 @@ class PulseBlaster(Synchroniser, synchroniser_types=("PulseBlaster",)):
         # catch error if any and exit the program
         self.error_catcher(status)
         # Configure the core clock frequency (in MHz)
-        self._spapi.pb_core_clock(self.samprate)
+        self._spapi.pb_core_clock(self.sampling_rate_mhz)
 
     def pb_inst_pbonly(
         self, flags: int, instruction: int, instruction_data: int, pulse_length: float
@@ -177,15 +177,15 @@ class PulseBlaster(Synchroniser, synchroniser_types=("PulseBlaster",)):
         )
 
     def check_pulse_length_short(
-        self, pulse_duration: float, current_option: float
+        self, pulse_duration_us: float, current_option: float
     ) -> float:
-        if pulse_duration != current_option:
+        if pulse_duration_us != current_option:
             logger.warning(
-                f"pulse duration of {pulse_duration} not possible with PB card. Setting to {current_option}"
+                f"pulse duration of {pulse_duration_us} not possible with PB card. Setting to {current_option}"
             )
-            pulse_duration = current_option
-            return pulse_duration
-        return pulse_duration
+            pulse_duration_us = current_option
+            return pulse_duration_us
+        return pulse_duration_us
 
     def program_pb(
         self, channel_bit_masks: list[int], pulse_duration_list: list[float]
@@ -201,76 +201,76 @@ class PulseBlaster(Synchroniser, synchroniser_types=("PulseBlaster",)):
         # Instructypesion format:
         # int status pb_inst_pbonly(int bit flags, int instructypesion,
         # int instructypesion_data, int pulse_length)
-        for i, pulse_duration in zip(
+        for segment_index, pulse_duration_us in zip(
             range(len(channel_bit_masks)), pulse_duration_list
         ):
             # All pulse duration checks in mus.
-            if pulse_duration >= 0.01:
-                channel_bit_mask = channel_bit_masks[i]
+            if pulse_duration_us >= 0.01:
+                channel_bit_mask = channel_bit_masks[segment_index]
             else:
                 # Short Pulse Feature:
                 # bits 23-21 controls the number of clock periods
-                if 0 < pulse_duration <= 0.003:
+                if 0 < pulse_duration_us <= 0.003:
                     # 001 for 1 clock period, 2ns for 500 MHz
-                    pulse_duration = self.check_pulse_length_short(
-                        pulse_duration, 0.002
+                    pulse_duration_us = self.check_pulse_length_short(
+                        pulse_duration_us, 0.002
                     )
-                    channel_bit_mask = channel_bit_masks[i] + 2**21
-                elif 0.003 < pulse_duration <= 0.005:
+                    channel_bit_mask = channel_bit_masks[segment_index] + 2**21
+                elif 0.003 < pulse_duration_us <= 0.005:
                     # 010 for 2 clock periods
-                    pulse_duration = self.check_pulse_length_short(
-                        pulse_duration, 0.004
+                    pulse_duration_us = self.check_pulse_length_short(
+                        pulse_duration_us, 0.004
                     )
-                    channel_bit_mask = channel_bit_masks[i] + 2**22
-                elif 0.005 < pulse_duration <= 0.007:
+                    channel_bit_mask = channel_bit_masks[segment_index] + 2**22
+                elif 0.005 < pulse_duration_us <= 0.007:
                     # 011 for 3 clock periods
-                    pulse_duration = self.check_pulse_length_short(
-                        pulse_duration, 0.006
+                    pulse_duration_us = self.check_pulse_length_short(
+                        pulse_duration_us, 0.006
                     )
-                    channel_bit_mask = channel_bit_masks[i] + 2**21 + 2**22
-                elif 0.007 < pulse_duration <= 0.009:
+                    channel_bit_mask = channel_bit_masks[segment_index] + 2**21 + 2**22
+                elif 0.007 < pulse_duration_us <= 0.009:
                     # 100 for 4 clock periods
-                    pulse_duration = self.check_pulse_length_short(
-                        pulse_duration, 0.008
+                    pulse_duration_us = self.check_pulse_length_short(
+                        pulse_duration_us, 0.008
                     )
-                    channel_bit_mask = channel_bit_masks[i] + 2**23
-                elif 0.009 < pulse_duration < 0.01:
+                    channel_bit_mask = channel_bit_masks[segment_index] + 2**23
+                elif 0.009 < pulse_duration_us < 0.01:
                     # 100 for 4 clock periods
-                    pulse_duration = self.check_pulse_length_short(pulse_duration, 0.01)
-                    channel_bit_mask = channel_bit_masks[i]
+                    pulse_duration_us = self.check_pulse_length_short(pulse_duration_us, 0.01)
+                    channel_bit_mask = channel_bit_masks[segment_index]
 
                 # Shortest minimum instructypesion time is 5 clock periods
                 # i.e. 10 ns for 500 MHz
-                pulse_duration = self.pb_min_instr_clk_cycles
+                pulse_duration_us = self.pb_min_instr_clk_cycles
 
             # Time resolution of PulseBlaster, given by 1/(clock frequency):
-            # t_min = 1e3/self.samprate  # in ns
+            # time_unit = 1e3/self.sampling_rate_mhz  # in ns
             # upload times as is
-            t_min = 1
+            time_unit = 1
 
             # Instructypesions for pulse sequence
-            if i == 0:
-                start_instr_num = self._spapi.pb_inst_pbonly(
+            if segment_index == 0:
+                start_instruction_number = self._spapi.pb_inst_pbonly(
                     channel_bit_mask,
                     self._spapi.Inst.CONTINUE,
                     0,
-                    pulse_duration * t_min * self._spapi.us,
+                    pulse_duration_us * time_unit * self._spapi.us,
                 )
-                self.error_catcher(start_instr_num)
-            elif i != len(channel_bit_masks) - 1:
+                self.error_catcher(start_instruction_number)
+            elif segment_index != len(channel_bit_masks) - 1:
                 status = self._spapi.pb_inst_pbonly(
                     channel_bit_mask,
                     self._spapi.Inst.CONTINUE,
                     0,
-                    pulse_duration * t_min * self._spapi.us,
+                    pulse_duration_us * time_unit * self._spapi.us,
                 )
                 self.error_catcher(status)
             else:
                 status = self._spapi.pb_inst_pbonly(
                     channel_bit_mask,
                     self._spapi.Inst.BRANCH,
-                    start_instr_num,
-                    pulse_duration * t_min * self._spapi.us,
+                    start_instruction_number,
+                    pulse_duration_us * time_unit * self._spapi.us,
                 )
                 self.error_catcher(status)
 
@@ -278,7 +278,7 @@ class PulseBlaster(Synchroniser, synchroniser_types=("PulseBlaster",)):
             0,
             self._spapi.Inst.STOP,
             0,
-            self.pb_min_instr_clk_cycles * t_min * self._spapi.us,
+            self.pb_min_instr_clk_cycles * time_unit * self._spapi.us,
         )
         self.error_catcher(status)
 
@@ -302,8 +302,8 @@ class PulseBlaster(Synchroniser, synchroniser_types=("PulseBlaster",)):
         )  # Returns a 0 on success or a negative number on an error.
         self.error_catcher(status)
 
-    def _set_sampling_rate_attribute(self, samprate: int) -> None:
-        self.samprate = samprate
+    def _set_sampling_rate_attribute(self, sampling_rate_mhz: int) -> None:
+        self.sampling_rate_mhz = sampling_rate_mhz
 
     def _set_min_instr_clk_cycles(self, clk_cycles: int) -> None:
         # Minimum instructypesion time, in clock periods

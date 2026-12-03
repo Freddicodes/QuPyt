@@ -84,12 +84,12 @@ class Data(ConfigurationMixin):
         self._set_filename(filename)
 
     def set_dims_from_sensor(self, sensor: Sensor) -> None:
-        self._set_ROI_from_sensor(sensor)
+        self._set_roi_from_sensor(sensor)
         self._set_number_measurements_from_sensor(sensor)
         if hasattr(sensor, "target_data_type"):
             self._set_dtype_from_sensor(sensor)
 
-    def _set_ROI_from_sensor(self, sensor: Sensor) -> None:
+    def _set_roi_from_sensor(self, sensor: Sensor) -> None:
         self.roi_shape = sensor.roi_shape
 
     def _set_number_measurements_from_sensor(self, sensor: Sensor) -> None:

@@ -151,22 +151,22 @@ class GenICamHarvester(Sensor, sensor_types=("EoSense1.1CXP",)):
             - On success: Logs the height, width, and offsets with "done" on the right.
             - On failure: Logs the height, width, and offsets with "failed" on the right and raises the exception.
         """
-        roi_shape_h_and_w = roi_shape_and_offset[:2]
+        roi_height_and_width = roi_shape_and_offset[:2]
         roi_offset_x_and_y = roi_shape_and_offset[2:]
         try:
-            self.cam.remote_device.node_map.Height.value = roi_shape_h_and_w[0]
-            self.cam.remote_device.node_map.Width.value = roi_shape_h_and_w[1]
+            self.cam.remote_device.node_map.Height.value = roi_height_and_width[0]
+            self.cam.remote_device.node_map.Width.value = roi_height_and_width[1]
             self.cam.remote_device.node_map.OffsetX.value = roi_offset_x_and_y[0]
             self.cam.remote_device.node_map.OffsetY.value = roi_offset_x_and_y[1]
-            self.roi_shape = roi_shape_h_and_w
+            self.roi_shape = roi_height_and_width
             logger.info(
-                f"Set sensor ROI to height {roi_shape_h_and_w[0]}, width {roi_shape_h_and_w[1]}, "
+                f"Set sensor ROI to height {roi_height_and_width[0]}, width {roi_height_and_width[1]}, "
                 f"offset X {roi_offset_x_and_y[0]}, Y {roi_offset_x_and_y[1]}",
                 extra={"right": "done"},
             )
         except Exception as exc:
             logger.exception(
-                f"Set sensor ROI to height {roi_shape_h_and_w[0]}, width {roi_shape_h_and_w[1]}, "
+                f"Set sensor ROI to height {roi_height_and_width[0]}, width {roi_height_and_width[1]}, "
                 f"offset X {roi_offset_x_and_y[0]}, Y {roi_offset_x_and_y[1]}",
                 extra={"right": "failed"},
             )
@@ -176,7 +176,7 @@ class GenICamHarvester(Sensor, sensor_types=("EoSense1.1CXP",)):
         """
         See :meth:`Sensor.acquire_data`.
         """
-        time_1 = time()
+        start_time_s = time()
         height = self.cam.remote_device.node_map.Height.value
         width = self.cam.remote_device.node_map.Width.value
         self.cam.start()
@@ -188,9 +188,9 @@ class GenICamHarvester(Sensor, sensor_types=("EoSense1.1CXP",)):
                 component = buffer.payload.components[0]
                 data[i] = component.data
         self.cam.stop()
-        time_2 = time()
+        end_time_s = time()
         logger.info(
-            f"GenICam data acquisition took {time_2 - time_1} s", extra={"right": "done"}
+            f"GenICam data acquisition took {end_time_s - start_time_s} s", extra={"right": "done"}
         )
         return data.reshape((self.number_measurements, height, width))
 

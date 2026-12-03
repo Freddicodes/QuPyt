@@ -84,15 +84,15 @@ class DeviceHandler:
         # Close and remove devices that are not requested for the next measurement.
         for key, value in list(self.devices.items()):
             if self._device_key(key, value) not in requested_keys:
-                rem = self.devices.pop(key)
+                removed_device = self.devices.pop(key)
                 try:
-                    rem["device"].close()
+                    removed_device["device"].close()
                 except Exception as e:
                     logger.exception(
-                        f"Failed to close {rem['device']!r} during device cleanup: {e}"
+                        f"Failed to close {removed_device['device']!r} during device cleanup: {e}"
                     )
                 logger.info(
-                    f"Removed {rem} from active devices dict", extra={"right": "done"}
+                    f"Removed {removed_device} from active devices dict", extra={"right": "done"}
                 )
 
     def open_or_update_requested_devices(self) -> None:

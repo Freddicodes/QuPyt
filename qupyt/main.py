@@ -106,13 +106,13 @@ def _write_status(status: str) -> None:
         status: Status to write, ``"busy"`` or ``"ready"``.
     """
     status_file = get_settings().home_dir / "status.txt"
-    tmp_file = status_file.with_name("status.txt.tmp")
-    tmp_file.write_text(status, encoding="utf-8")
+    temporary_file = status_file.with_name("status.txt.tmp")
+    temporary_file.write_text(status, encoding="utf-8")
 
     # If the file is currently read the replace can fail. Thus a retry is attempted.
     for attempt in range(10):
         try:
-            os.replace(tmp_file, status_file)
+            os.replace(temporary_file, status_file)
             return
         except PermissionError:
             if attempt == 9:
@@ -402,9 +402,9 @@ def _get_observer_event_hanlder() -> WaitingRoomEventHandler:
 def _get_observer(event_handler: WaitingRoomEventHandler) -> Observer:
     path = get_settings().waiting_room_dir
     go_recursively = False
-    my_observer = Observer()
-    my_observer.schedule(event_handler, path, recursive=go_recursively)
-    return my_observer
+    observer = Observer()
+    observer.schedule(event_handler, path, recursive=go_recursively)
+    return observer
 
 
 def _queue_leftover_files(waiting_room: Path) -> None:

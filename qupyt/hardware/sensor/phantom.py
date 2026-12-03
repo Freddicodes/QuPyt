@@ -164,7 +164,7 @@ class GenICamPhantom(Sensor, sensor_types=("PhantomS710",)):
             - The width can be set from 128 to 1280 in steps of 128.
         """
 
-        roi_shape_h_and_w = roi_shape_and_offset[:2]
+        roi_height_and_width = roi_shape_and_offset[:2]
         if roi_shape_and_offset[2] or roi_shape_and_offset[3]:
             logger.warning(
                 f"Offset X {roi_shape_and_offset[2]} and Y {roi_shape_and_offset[3]} are "
@@ -173,58 +173,58 @@ class GenICamPhantom(Sensor, sensor_types=("PhantomS710",)):
             )
 
         # Checking size compatibility of chosen FOV.
-        if roi_shape_h_and_w[0] % 8 != 0:
+        if roi_height_and_width[0] % 8 != 0:
             error = ValueError(
                 "ROI Height for the Phantom S710 has to be a multiple of 8"
             )
             logger.error(error)
             raise error
 
-        roi_shape_h_and_w[0] = int(np.round(roi_shape_h_and_w[0] / 4))
+        roi_height_and_width[0] = int(np.round(roi_height_and_width[0] / 4))
 
-        if roi_shape_h_and_w[1] % 128 != 0:
+        if roi_height_and_width[1] % 128 != 0:
             error = ValueError(
-                f"ROI Width for the Phantom S710 has to be a multiple of 128px; {roi_shape_h_and_w[1]}px was specified"
+                f"ROI Width for the Phantom S710 has to be a multiple of 128px; {roi_height_and_width[1]}px was specified"
             )
             logger.error(error)
             raise error
-        if roi_shape_h_and_w[1] < 128:
+        if roi_height_and_width[1] < 128:
             error = ValueError(
-                f"ROI Width for the Phantom S710 has to be at least 128px; {roi_shape_h_and_w[1]}px was specified"
+                f"ROI Width for the Phantom S710 has to be at least 128px; {roi_height_and_width[1]}px was specified"
             )
             logger.error(error)
             raise error
-        if roi_shape_h_and_w[1] > 1280:
+        if roi_height_and_width[1] > 1280:
             error = ValueError(
-                f"ROI Width for the Phantom S710 has to be at most 1280px; {roi_shape_h_and_w[1]}px was specified"
+                f"ROI Width for the Phantom S710 has to be at most 1280px; {roi_height_and_width[1]}px was specified"
             )
             logger.error(error)
             raise error
 
-        if roi_shape_h_and_w[0] > 200:
+        if roi_height_and_width[0] > 200:
             error = ValueError(
-                f"ROI Height for the Phantom S710 has to be at most 800px; {roi_shape_h_and_w[0] * 4}px  ({roi_shape_h_and_w[0]}px per Sensor) was specified"
+                f"ROI Height for the Phantom S710 has to be at most 800px; {roi_height_and_width[0] * 4}px  ({roi_height_and_width[0]}px per Sensor) was specified"
             )
             logger.error(error)
             raise error
-        if roi_shape_h_and_w[0] < 8:
+        if roi_height_and_width[0] < 8:
             error = ValueError(
-                f"ROI Height for the Phantom S710 has to be at least 32px; {roi_shape_h_and_w[0] * 4}px  ({roi_shape_h_and_w[0]}px per Sensor) was specified"
+                f"ROI Height for the Phantom S710 has to be at least 32px; {roi_height_and_width[0] * 4}px  ({roi_height_and_width[0]}px per Sensor) was specified"
             )
             logger.error(error)
             raise error
 
         try:
-            self.cam.remote.set("Height", roi_shape_h_and_w[0])
-            self.cam.remote.set("Width", roi_shape_h_and_w[1])
-            self.roi_shape = [roi_shape_h_and_w[0] * 4, roi_shape_h_and_w[1]]
+            self.cam.remote.set("Height", roi_height_and_width[0])
+            self.cam.remote.set("Width", roi_height_and_width[1])
+            self.roi_shape = [roi_height_and_width[0] * 4, roi_height_and_width[1]]
             logger.info(
-                f"Set sensor ROI to height {roi_shape_h_and_w[0] * 4}, width {roi_shape_h_and_w[1]}",
+                f"Set sensor ROI to height {roi_height_and_width[0] * 4}, width {roi_height_and_width[1]}",
                 extra={"right": "done"},
             )
         except Exception as exc:
             logger.exception(
-                f"Set sensor ROI to height {roi_shape_h_and_w[0] * 4}, width {roi_shape_h_and_w[1]}",
+                f"Set sensor ROI to height {roi_height_and_width[0] * 4}, width {roi_height_and_width[1]}",
                 extra={"right": "failed"},
             )
             raise exc
@@ -245,10 +245,10 @@ class GenICamPhantom(Sensor, sensor_types=("PhantomS710",)):
             synchroniser.trigger()
         for i in range(self.number_measurements):
             with self._egrabber.Buffer(self.cam) as buffer:
-                buffer_ptr, image_size, part_num, timestep = self._grab_frame_info(
+                buffer_pointer, image_size, number_of_parts, timestep = self._grab_frame_info(
                     buffer
                 )
-                raw_frame = self._move_frame_from_pool(buffer_ptr, image_size, part_num)
+                raw_frame = self._move_frame_from_pool(buffer_pointer, image_size, number_of_parts)
                 data[i] += raw_frame
                 timesteps[i] += timestep
         self.cam.stop()
@@ -265,14 +265,14 @@ class GenICamPhantom(Sensor, sensor_types=("PhantomS710",)):
         return data
 
     def _grab_frame_info(self, buffer: Buffer) -> tuple[int, int, int, int]:
-        buffer_ptr = buffer.get_info(
+        buffer_pointer = buffer.get_info(
             self._egrabber.BUFFER_INFO_BASE, self._egrabber.INFO_DATATYPE_PTR
         )
         image_size = buffer.get_info(
             self._egrabber.BUFFER_INFO_CUSTOM_PART_SIZE,
             self._egrabber.INFO_DATATYPE_SIZET,
         )
-        part_num = buffer.get_info(
+        number_of_parts = buffer.get_info(
             self._egrabber.BUFFER_INFO_CUSTOM_NUM_PARTS,
             self._egrabber.INFO_DATATYPE_SIZET,
         )
@@ -280,16 +280,16 @@ class GenICamPhantom(Sensor, sensor_types=("PhantomS710",)):
             self._egrabber.BUFFER_INFO_TIMESTAMP, self._egrabber.INFO_DATATYPE_UINT64
         )
 
-        return buffer_ptr, image_size, part_num, time_stamp
+        return buffer_pointer, image_size, number_of_parts, time_stamp
 
     def _move_frame_from_pool(
-        self, buffer_ptr: int, image_size: int, part_num: int
+        self, buffer_pointer: int, image_size: int, number_of_parts: int
     ) -> np.ndarray:
         frame = np.empty(
-            (part_num * self.roi_shape[0], self.roi_shape[1]), dtype=self.image_dtype
+            (number_of_parts * self.roi_shape[0], self.roi_shape[1]), dtype=self.image_dtype
         )
-        frame_ptr = frame.ctypes.data_as(ctypes.c_void_p)
-        ctypes.memmove(frame_ptr, buffer_ptr, image_size * part_num)
+        frame_pointer = frame.ctypes.data_as(ctypes.c_void_p)
+        ctypes.memmove(frame_pointer, buffer_pointer, image_size * number_of_parts)
         return frame
 
     def open(self) -> None:

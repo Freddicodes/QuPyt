@@ -35,7 +35,7 @@ class PhaseMixin:
             raise error
         self.instance.write(phase_command + str(phase))
         # self.opc_wait()
-        logger.info(f"{self.s_type} set phase channel {channel} to", extra={"right": phase})
+        logger.info(f"{self.source_type} set phase channel {channel} to", extra={"right": phase})
 
 
 class VisaSignalSource(VisaObject, SignalSource):
@@ -60,23 +60,23 @@ class VisaSignalSource(VisaObject, SignalSource):
     @validate_call
     @coerce_device_config_shape
     @loop_inputs
-    def set_amplitude(self, ampl: ParameterInput) -> None:
-        channel, ampl = ampl
-        self.instance.write(self.command[f"SetAmpl{channel}"] + str(ampl))
+    def set_amplitude(self, amplitude: ParameterInput) -> None:
+        channel, amplitude = amplitude
+        self.instance.write(self.command[f"SetAmpl{channel}"] + str(amplitude))
         self.opc_wait()
         logger.info(
-            f"{self.s_type} set amplitude channel {channel} to", extra={"right": ampl}
+            f"{self.source_type} set amplitude channel {channel} to", extra={"right": amplitude}
         )
 
     @validate_call
     @coerce_device_config_shape
     @loop_inputs
-    def set_frequency(self, freq: ParameterInput) -> None:
-        channel, freq = freq
-        self.instance.write(self.command[f"SetFreq{channel}"] + str(freq))
+    def set_frequency(self, frequency: ParameterInput) -> None:
+        channel, frequency = frequency
+        self.instance.write(self.command[f"SetFreq{channel}"] + str(frequency))
         self.opc_wait()
         logger.info(
-            f"{self.s_type} set frequency channel {channel} to", extra={"right": freq}
+            f"{self.source_type} set frequency channel {channel} to", extra={"right": frequency}
         )
 
 
@@ -95,14 +95,14 @@ class AFGSignalSource(VisaSignalSource, PhaseMixin, device_types=("TekAFG",)):
     @coerce_device_config_shape
     @loop_inputs
     def _set_gate_mode(self, mode: ParameterInput) -> None:
-        valids = ["off", "gate"]
+        valid_modes = ["off", "gate"]
         channel, mode = mode
         if channel != "1":
             error = ConfigurationError("TekAFG burst channel", channel, ["channel_1"])
             logger.error(error)
             raise error
-        if mode.lower() not in valids:
-            error = ConfigurationError("Burst mode", mode, valids)
+        if mode.lower() not in valid_modes:
+            error = ConfigurationError("Burst mode", mode, valid_modes)
             logger.error(error)
             raise error
         if mode.lower() == "off":
@@ -121,8 +121,8 @@ class AFGSignalSource(VisaSignalSource, PhaseMixin, device_types=("TekAFG",)):
             logger.error(error)
             raise error
 
-        cmd = self.command[f"SetPhase{channel}"]
-        self.instance.write(f"{cmd}{phase} DEG")
+        command = self.command[f"SetPhase{channel}"]
+        self.instance.write(f"{command}{phase} DEG")
 
 
 class RigolSignalSource(VisaSignalSource, PhaseMixin, device_types=("Rigol",)):
@@ -141,10 +141,10 @@ class RigolSignalSource(VisaSignalSource, PhaseMixin, device_types=("Rigol",)):
     @coerce_device_config_shape
     @loop_inputs
     def _set_gate_mode(self, mode: ParameterInput) -> None:
-        valids = ["off", "gate"]
+        valid_modes = ["off", "gate"]
         channel, mode = mode
-        if mode.lower() not in valids:
-            error = ConfigurationError("Burst mode", mode, valids)
+        if mode.lower() not in valid_modes:
+            error = ConfigurationError("Burst mode", mode, valid_modes)
             logger.error(error)
             raise error
         if mode.lower() == "off":
@@ -163,8 +163,8 @@ class RigolSignalSource(VisaSignalSource, PhaseMixin, device_types=("Rigol",)):
             logger.error(error)
             raise error
 
-        cmd = self.command[f"SetBurstPhase{channel}"]
-        self.instance.write(f"{cmd}{phase}")
+        command = self.command[f"SetBurstPhase{channel}"]
+        self.instance.write(f"{command}{phase}")
 
     @validate_call
     @coerce_device_config_shape
@@ -201,7 +201,7 @@ class RigolSignalSource(VisaSignalSource, PhaseMixin, device_types=("Rigol",)):
         self.opc_wait()
 
         logger.info(
-            f"{self.s_type} set triggered N-cycle burst channel {channel} to (cycles)",
+            f"{self.source_type} set triggered N-cycle burst channel {channel} to (cycles)",
             extra={"right": n_cycles},
         )
 
@@ -278,16 +278,16 @@ class SMAandSMBVisaSignalSource(VisaSignalSource, device_types=("SMA", "SMB")):
         # write frequency to list first row in arg first one being the NV
         # second one the overhauser-frequency
         set_slist_frequencies = f"SOURce:LIST:FREQ {self.slist_frequencies[0]} Hz"
-        for slist_freq in self.slist_frequencies[1:]:
-            set_slist_frequencies += f", {slist_freq} Hz"
+        for slist_frequency in self.slist_frequencies[1:]:
+            set_slist_frequencies += f", {slist_frequency} Hz"
         self.instance.write(set_slist_frequencies)
         self.opc_wait()
 
         # write amp to list first row in arg first one being the NV
         # second one the overhauser-amp
         set_slist_amplitudes = f"SOURce:LIST:POW {self.slist_amplitudes[0]} dBm"
-        for slist_ampl in self.slist_amplitudes[1:]:
-            set_slist_amplitudes += f", {slist_ampl} dBm"
+        for slist_amplitude in self.slist_amplitudes[1:]:
+            set_slist_amplitudes += f", {slist_amplitude} dBm"
         self.instance.write(set_slist_amplitudes)
         self.opc_wait()
 

@@ -33,18 +33,18 @@ class MockSignalSource(
     @validate_call
     @coerce_device_config_shape
     @loop_inputs
-    def set_frequency(self, freq: ParameterInput) -> None:
-        channel, freq = freq
+    def set_frequency(self, frequency: ParameterInput) -> None:
+        channel, frequency = frequency
         sleep(0.1)
-        logger.info(f"Mock set frequency channel {channel} to", extra={"right": freq})
+        logger.info(f"Mock set frequency channel {channel} to", extra={"right": frequency})
 
     @validate_call
     @coerce_device_config_shape
     @loop_inputs
-    def set_amplitude(self, ampl: ParameterInput) -> None:
-        channel, ampl = ampl
+    def set_amplitude(self, amplitude: ParameterInput) -> None:
+        channel, amplitude = amplitude
         sleep(0.1)
-        logger.info(f"Mock set amplitude channel {channel} to", extra={"right": ampl})
+        logger.info(f"Mock set amplitude channel {channel} to", extra={"right": amplitude})
 
     @validate_call
     @coerce_device_config_shape

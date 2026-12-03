@@ -84,7 +84,7 @@ class HeliCam(Sensor, sensor_types=("HeliC3",)):
         self.initial_configuration_dict = configuration
         if configuration is not None:
             self._update_from_configuration(configuration)
-        self.he_sys = self._heli.LibHeLIC()
+        self.helic_system = self._heli.LibHeLIC()
         self.roi_shape = [300, 300]
         self.is_open = False
 
@@ -120,16 +120,16 @@ class HeliCam(Sensor, sensor_types=("HeliC3",)):
         if self.is_open:
             return
 
-        self.he_sys.Open(0, sys="c3cam_sl70")
-        res = 1
-        while res > 0:
-            res = self.he_sys.Acquire()
+        self.helic_system.Open(0, sys="c3cam_sl70")
+        acquire_status = 1
+        while acquire_status > 0:
+            acquire_status = self.helic_system.Acquire()
         for key, value in self.settings.items():
-            setattr(self.he_sys.map, key, value)
-        self.he_sys.AllocCamData(
+            setattr(self.helic_system.map, key, value)
+        self.helic_system.AllocCamData(
             1, self._heli.LibHeLIC.CamDataFmt["DF_I16Q16"], 0, 0, 0
         )
-        self.he_sys.SetTimeout(10000)
+        self.helic_system.SetTimeout(10000)
         self.is_open = True
         logger.info("Opened HeliCam C3", extra={"right": "done"})
 
@@ -141,16 +141,16 @@ class HeliCam(Sensor, sensor_types=("HeliC3",)):
 
         See :meth:`Sensor.acquire_data`.
         """
-        time_1 = time()
+        start_time_s = time()
         if synchroniser is not None:
             synchroniser.trigger()
-        res = self.he_sys.Acquire()
-        if res < 0:
+        acquire_status = self.helic_system.Acquire()
+        if acquire_status < 0:
             logger.warning("The HeliCam C3 appears to have timed out")
-        _ = self.he_sys.ProcessCamData(1, 0, 0)
-        meta = self.he_sys.CamDataMeta()
-        img = self.he_sys.GetCamData(1, 0, self._heli.ct.byref(meta))
-        data = img.contents.data
+        _ = self.helic_system.ProcessCamData(1, 0, 0)
+        meta = self.helic_system.CamDataMeta()
+        image = self.helic_system.GetCamData(1, 0, self._heli.ct.byref(meta))
+        data = image.contents.data
         data = self._heli.LibHeLIC.Ptr2Arr(
             data, (self.settings["SensNFrames"], 300, 300, 2), self._heli.ct.c_ushort
         )
@@ -158,9 +158,9 @@ class HeliCam(Sensor, sensor_types=("HeliC3",)):
         return_frames = np.zeros((2 * self.settings["SensNFrames"], 300, 300))
         return_frames[::2] = raw_frames[:, :, :, 0]
         return_frames[1::2] = raw_frames[:, :, :, 1]
-        time_2 = time()
+        end_time_s = time()
         logger.info(
-            f"HeliCam C3 data acquisition took {time_2 - time_1} s",
+            f"HeliCam C3 data acquisition took {end_time_s - start_time_s} s",
             extra={"right": "done"},
         )
         return return_frames
@@ -168,6 +168,6 @@ class HeliCam(Sensor, sensor_types=("HeliC3",)):
     def close(self) -> None:
         """Closes the the camera.
         A new camera instance may now be created."""
-        self.he_sys.Close()
+        self.helic_system.Close()
         self.is_open = False
         logger.info("Closed HeliCam C3", extra={"right": "done"})

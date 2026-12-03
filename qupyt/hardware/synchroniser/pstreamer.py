@@ -82,7 +82,7 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
         else:
             logger.warning("Could not stop the PulseStreamer sequence")
 
-    def writeDigSeq(self, channel_key: str) -> list[tuple[int, int]]:
+    def write_digital_sequence(self, channel_key: str) -> list[tuple[int, int]]:
         """
         Recieves a dictionary of pulses and returns sequence for the
         PulseStreamer of the given channel: LASER, MW or READ.
@@ -91,47 +91,47 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
             channel_key: channel_key of the pulse to be written (LASER, MW or READ)
         """
         self.channel_key = channel_key
-        self.seq = []  # sequence of the channel
-        pointer_i = 0  # pointer in time
+        self.digital_sequence = []  # sequence of the channel
+        pointer_ns = 0  # pointer in time
         # Check if the asked channel_key exists in the file
         if self.channel_key not in list(self.pulse_list.keys()):
             logger.error("KeyError: No element named " + str(self.channel_key) + ".")
             raise KeyError
 
-        for i in range(len(self.pulse_list[self.channel_key])):
+        for pulse_index in range(len(self.pulse_list[self.channel_key])):
             # Start and length of the pulse turned into
             # float in case it has str format.
-            start_pulse_i = (
+            start_ns = (
                 float(
                     self.pulse_list.get(self.channel_key)
-                    .get("pulse" + str(i + 1))
+                    .get("pulse" + str(pulse_index + 1))
                     .get("start")
                 )
                 * 1e3
             )
-            len_pulse_i = (
+            length_ns = (
                 float(
                     self.pulse_list.get(self.channel_key)
-                    .get("pulse" + str(i + 1))
+                    .get("pulse" + str(pulse_index + 1))
                     .get("duration")
                 )
                 * 1e3
             )
 
             # round the start and end to 1ns sampling unit, then compare
-            end_pulse_i = start_pulse_i + len_pulse_i
-            rounded_start = math.floor(start_pulse_i + 0.5)
-            rounded_end = math.floor(end_pulse_i + 0.5)
+            end_ns = start_ns + length_ns
+            rounded_start_ns = math.floor(start_ns + 0.5)
+            rounded_end_ns = math.floor(end_ns + 0.5)
 
-            if rounded_start != start_pulse_i or rounded_end != end_pulse_i:
+            if rounded_start_ns != start_ns or rounded_end_ns != end_ns:
                 logger.warning(
                     "Warning: Sampling unit is 1ns. Time values are being rounded."
                 )
-            start_pulse_i = rounded_start
-            len_pulse_i = rounded_end - rounded_start
+            start_ns = rounded_start_ns
+            length_ns = rounded_end_ns - rounded_start_ns
 
             # Check if pulses are well defined
-            if pointer_i > start_pulse_i:
+            if pointer_ns > start_ns:
                 logger.error(
                     "Error: "
                     + self.channel_key
@@ -140,45 +140,45 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
                 raise PulseSequenceError
 
             # Check for unsupported analog signals
-            freq_pulse_i = (
+            frequency = (
                 self.pulse_list.get(self.channel_key)
-                .get("pulse" + str(i + 1))
+                .get("pulse" + str(pulse_index + 1))
                 .get("frequency")
             )
-            if freq_pulse_i != 0:
+            if frequency != 0:
                 logger.warning(
                     "Warning: Frequency different than 0. This programm does not support analog signals. Set frequency to 0."
                 )
                 raise PulseSequenceError
 
-            ampl_pulse_i = (
+            amplitude = (
                 self.pulse_list.get(self.channel_key)
-                .get("pulse" + str(i + 1))
+                .get("pulse" + str(pulse_index + 1))
                 .get("amplitude")
             )
-            if ampl_pulse_i != 1 or ampl_pulse_i is None:
+            if amplitude != 1 or amplitude is None:
                 logger.warning(
                     "Warning: Amplitude of the pulse different than 1 (can only be 0 or 1). This programm does not support analog signals. Set amplitude to 1."
                 )
                 raise PulseSequenceError
 
-            phase_pulse_i = (
+            phase = (
                 self.pulse_list.get(self.channel_key)
-                .get("pulse" + str(i + 1))
+                .get("pulse" + str(pulse_index + 1))
                 .get("phase")
             )
-            if phase_pulse_i != 0:
+            if phase != 0:
                 logger.warning(
                     "Warning: Phase of the pulse different than 0. This programm does not support analog signals. Set amplitude to 1."
                 )
                 raise PulseSequenceError
 
-            self.seq.append((start_pulse_i - pointer_i, 0))
-            self.seq.append((len_pulse_i, 1))
-            pointer_i = start_pulse_i + len_pulse_i
+            self.digital_sequence.append((start_ns - pointer_ns, 0))
+            self.digital_sequence.append((length_ns, 1))
+            pointer_ns = start_ns + length_ns
 
         # Check if sequence is longer than the defined total time.
-        if pointer_i > self.total_duration and self.total_duration_unparsed != "ignore":
+        if pointer_ns > self.total_duration and self.total_duration_unparsed != "ignore":
             logger.error(
                 f"Error: {self.channel_key} duration exceeds the defined total time."
             )
@@ -186,8 +186,8 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
 
         # And the final low tomake the sequence last its length
         if self.total_duration_unparsed != "ignore":
-            self.seq.append((self.total_duration - pointer_i, 0))
-        return self.seq
+            self.digital_sequence.append((self.total_duration - pointer_ns, 0))
+        return self.digital_sequence
 
     def plot_sequence(self) -> None:
         """
@@ -240,7 +240,7 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
                 self.check_types(self.pulse_list)
                 for channel in self.pulse_list:
                     sequences_to_write[block].setDigital(
-                        self.channel_mapping[channel], self.writeDigSeq(channel)
+                        self.channel_mapping[channel], self.write_digital_sequence(channel)
                     )
             self.sequence = self._pulsestreamer.Sequence()
             for block, repetitions in zip(sequence_order, sequencing_repeats):
@@ -252,8 +252,8 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
     def check_types(self, pulse_list: dict[str, dict[str, dict[str, Any]]]) -> None:
         for channel in pulse_list:
             for pulse, pulse_params in pulse_list[channel].items():
-                for par, par_value in pulse_params.items():
-                    pulse_list[channel][pulse][par] = float(par_value)
+                for parameter, parameter_value in pulse_params.items():
+                    pulse_list[channel][pulse][parameter] = float(parameter_value)
 
     def run(self) -> None:
         """

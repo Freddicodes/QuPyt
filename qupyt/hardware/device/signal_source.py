@@ -22,13 +22,13 @@ class SignalSource(Device):
         self.attribute_map["amplitude"] = self.set_amplitude
 
     @abstractmethod
-    def set_frequency(self, freq: ParameterInput) -> None:
+    def set_frequency(self, frequency: ParameterInput) -> None:
         """
         Set Signal Sources to implement a way to set its output frequency.
         """
 
     @abstractmethod
-    def set_amplitude(self, ampl: ParameterInput) -> None:
+    def set_amplitude(self, amplitude: ParameterInput) -> None:
         """
         Force all Signal Sources to implement a way to
         set its output amplitude.

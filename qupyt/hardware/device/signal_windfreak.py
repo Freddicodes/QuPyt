@@ -51,19 +51,19 @@ class WindFreakSNV(SignalSource, device_types=("WindFreakSNV",)):
     @validate_call
     @coerce_device_config_shape
     @loop_inputs
-    def set_amplitude(self, ampl: ParameterInput) -> None:
-        _channel, ampl = ampl
-        self.instance.write(f"a{ampl}".encode())  # min 0 , max 63
-        logger.info("WindFreak set amplitude to", extra={"right": ampl})
+    def set_amplitude(self, amplitude: ParameterInput) -> None:
+        _channel, amplitude = amplitude
+        self.instance.write(f"a{amplitude}".encode())  # min 0 , max 63
+        logger.info("WindFreak set amplitude to", extra={"right": amplitude})
 
     @validate_call
     @coerce_device_config_shape
     @loop_inputs
-    def set_frequency(self, freq: ParameterInput) -> None:
-        _channel, freq = freq
-        freq = freq / 1.0e6  # convert to MHz
-        self.instance.write(f"f{round(freq, 1)}".encode())
-        logger.info("WindFreak set frequency (MHz) to", extra={"right": freq})
+    def set_frequency(self, frequency: ParameterInput) -> None:
+        _channel, frequency = frequency
+        frequency_mhz = frequency / 1.0e6
+        self.instance.write(f"f{round(frequency_mhz, 1)}".encode())
+        logger.info("WindFreak set frequency (MHz) to", extra={"right": frequency_mhz})
 
     @validate_call
     @coerce_device_config_shape
@@ -121,21 +121,21 @@ class WindFreakHDM(SignalSource, device_types=("WindFreakHDM",)):
     @validate_call
     @coerce_device_config_shape
     @loop_inputs
-    def set_amplitude(self, ampl: ParameterInput) -> None:
-        channel, ampl = ampl
+    def set_amplitude(self, amplitude: ParameterInput) -> None:
+        channel, amplitude = amplitude
         self.instance.write(f"C{channel}".encode())
-        self.instance.write(f"W{ampl}".encode())  # min 0 , max 63
-        logger.info("WindFreak set amplitude to", extra={"right": ampl})
+        self.instance.write(f"W{amplitude}".encode())  # min 0 , max 63
+        logger.info("WindFreak set amplitude to", extra={"right": amplitude})
 
     @validate_call
     @coerce_device_config_shape
     @loop_inputs
-    def set_frequency(self, freq: ParameterInput) -> None:
-        channel, freq = freq
+    def set_frequency(self, frequency: ParameterInput) -> None:
+        channel, frequency = frequency
         self.instance.write(f"C{channel}".encode())
-        freq = freq / 1.0e6  # convert to MHz
-        self.instance.write(f"f{round(freq, 8)}".encode())
-        logger.info("WindFreak set frequency (MHz) to", extra={"right": freq})
+        frequency_mhz = frequency / 1.0e6
+        self.instance.write(f"f{round(frequency_mhz, 8)}".encode())
+        logger.info("WindFreak set frequency (MHz) to", extra={"right": frequency_mhz})
 
     @validate_call
     @coerce_device_config_shape
@@ -190,24 +190,24 @@ class WindFreakOfficial(SignalSource, device_types=("WindFreak",)):
     @validate_call
     @coerce_device_config_shape
     @loop_inputs
-    def set_amplitude(self, ampl: ParameterInput) -> None:
-        channel, ampl = ampl
+    def set_amplitude(self, amplitude: ParameterInput) -> None:
+        channel, amplitude = amplitude
         channel = int(channel)
-        ampl = float(ampl)
-        self.instance[channel].power = ampl
-        logger.info(f"WindFreak set channel {channel} amplitude to", extra={"right": ampl})
+        amplitude = float(amplitude)
+        self.instance[channel].power = amplitude
+        logger.info(f"WindFreak set channel {channel} amplitude to", extra={"right": amplitude})
 
     @validate_call
     @coerce_device_config_shape
     @loop_inputs
-    def set_frequency(self, freq: ParameterInput) -> None:
-        channel, freq = freq
+    def set_frequency(self, frequency: ParameterInput) -> None:
+        channel, frequency = frequency
         channel = int(channel)
-        freq = float(freq)
+        frequency = float(frequency)
         # might need rouding
-        self.instance[channel].frequency = freq
+        self.instance[channel].frequency = frequency
         logger.info(
-            f"WindFreak set channel {channel} frequency (Hz) to", extra={"right": freq}
+            f"WindFreak set channel {channel} frequency (Hz) to", extra={"right": frequency}
         )
 
     # def _set_power_level(self, power_level: ParameterInput) -> None:
@@ -254,23 +254,23 @@ class WindFreakSHDMini(SignalSource, device_types=("WindFreakSHDMini",)):
     @validate_call
     @coerce_device_config_shape
     @loop_inputs
-    def set_amplitude(self, ampl: ParameterInput) -> None:
-        channel, ampl = ampl
+    def set_amplitude(self, amplitude: ParameterInput) -> None:
+        channel, amplitude = amplitude
         channel = int(channel)
-        ampl = float(ampl)
-        self.instance.write(f"W{ampl}".encode())  # min -13.000, max 20.000
-        logger.info("WindFreak set amplitude to", extra={"right": ampl})
+        amplitude = float(amplitude)
+        self.instance.write(f"W{amplitude}".encode())  # min -13.000, max 20.000
+        logger.info("WindFreak set amplitude to", extra={"right": amplitude})
 
     @validate_call
     @coerce_device_config_shape
     @loop_inputs
-    def set_frequency(self, freq: ParameterInput) -> None:
-        channel, freq = freq
+    def set_frequency(self, frequency: ParameterInput) -> None:
+        channel, frequency = frequency
         channel = int(channel)
-        freq = float(freq)
-        freq = freq / 1.0e6  # convert to MHz
-        self.instance.write(f"f{round(freq, 8)}".encode())
-        logger.info("WindFreak set frequency (MHz) to", extra={"right": freq})
+        frequency = float(frequency)
+        frequency_mhz = frequency / 1.0e6
+        self.instance.write(f"f{round(frequency_mhz, 8)}".encode())
+        logger.info("WindFreak set frequency (MHz) to", extra={"right": frequency_mhz})
 
     @validate_call
     @coerce_device_config_shape

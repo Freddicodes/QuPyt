@@ -99,7 +99,7 @@ class DAQ(Sensor, sensor_types=("DAQ",)):
             self.close()
 
         try:
-            self.NsampsPerDAQread: float = self.number_measurements
+            self.samples_per_daq_read: float = self.number_measurements
             self.daq_task = self._nidaqmx.Task()
             self._create_analog_input_channel()
             self._configure_sample_clock()
@@ -147,7 +147,7 @@ class DAQ(Sensor, sensor_types=("DAQ",)):
             self.daq_sample_clk,
             self._nidaqmx.constants.Edge.RISING,
             self._nidaqmx.constants.AcquisitionType.FINITE,
-            self.NsampsPerDAQread,
+            self.samples_per_daq_read,
         )
 
     def acquire_data(self, synchroniser: Synchroniser | None = None) -> np.ndarray:
@@ -160,7 +160,7 @@ class DAQ(Sensor, sensor_types=("DAQ",)):
             self.daq_task.start()
             synchroniser.trigger()
         try:
-            samples = self.daq_task.read(self.NsampsPerDAQread, self.daq_timeout)
+            samples = self.daq_task.read(self.samples_per_daq_read, self.daq_timeout)
             self.daq_task.stop()
         except Exception as excpt:
             self.daq_task.stop()

@@ -55,13 +55,13 @@ class PulseSequenceYaml:
         #  e.g. source1 might include analog 1, marker 1, ...
         #  There is one analog channel per source but mulitple makers etc.
         awg_sources: list[int],
-        samprate: float,  # = 5e9,
+        sampling_rate_hz: float,  # = 5e9,
         yaml_file: Path | str | None = None,
     ) -> None:
         self.yaml_file = resolve_sequence_file(yaml_file)
         self.awg_sources = awg_sources
         self.channel_mapping = channel_mapping
-        self.samp_rate = float(samprate)  # samples per second
+        self.sampling_rate_hz = float(sampling_rate_hz)  # samples per second
 
     def _sequence_didnt_change(self) -> bool:
         with open(self.yaml_file, "r", encoding="utf-8") as file:
@@ -72,7 +72,7 @@ class PulseSequenceYaml:
             "sequence": sequence_instructions,
             "channel_mapping": self.channel_mapping,
             "awg_sources": self.awg_sources,
-            "sampling_rate": self.samp_rate,
+            "sampling_rate": self.sampling_rate_hz,
         }
         try:
             with open(
@@ -102,13 +102,13 @@ class PulseSequenceYaml:
             sequence_instructions = yaml.safe_load(file)
         sequence_order = sequence_instructions["sequencing_order"]
         sequencing_repeats = sequence_instructions["sequencing_repeats"]
-        duration = float(sequence_instructions["total_duration"])
+        duration_us = float(sequence_instructions["total_duration"])
         sorted_pulse_blocks = sorted(set(sequence_order))
-        seq = PulseSequence(
+        pulse_sequence = PulseSequence(
             len(sorted_pulse_blocks),
-            duration,
+            duration_us,
             self.awg_sources,
-            samprate=self.samp_rate,
+            sampling_rate_hz=self.sampling_rate_hz,
         )
         flag_channels: dict[str, Any] = {}
         for i, block in enumerate(sorted_pulse_blocks):
@@ -119,7 +119,7 @@ class PulseSequenceYaml:
                     flag_channels[block].append(mapped_channel)
                     continue
                 for pulse in pulses.values():
-                    seq.add_pulse(
+                    pulse_sequence.add_pulse(
                         i,
                         float(pulse["start"]),
                         float(pulse["duration"]),
@@ -128,43 +128,43 @@ class PulseSequenceYaml:
                         amplitude=float(pulse["amplitude"]),
                         freq=(float(pulse["frequency"]), float(pulse["phase"])),
                     )
-        seq.flag_channels = pickle.dumps(flag_channels)
-        seq.sequencer = sequencing_repeats
-        seq.sequencernames = sequence_order
-        seq.make("sequence.npz")
+        pulse_sequence.flag_channels = pickle.dumps(flag_channels)
+        pulse_sequence.sequencer = sequencing_repeats
+        pulse_sequence.sequencer_names = sequence_order
+        pulse_sequence.make("sequence.npz")
 
 
 class PulseSequence:
     def __init__(
         self,
-        numseqs: int,
-        duration: float,
+        number_of_sequences: int,
+        duration_us: float,
         awg_sources: list[int],
-        samprate: float = 2.5e9,
+        sampling_rate_hz: float = 2.5e9,
     ) -> None:
-        self.samp_rate = samprate  # samples per second
-        points = samprate * duration * 1e-6
-        self.num_points = int(round(points))
-        self.time_us = np.arange(self.num_points) / samprate * 1e6
-        self.numseqs = numseqs
+        self.sampling_rate_hz = sampling_rate_hz  # samples per second
+        points = sampling_rate_hz * duration_us * 1e-6
+        self.number_of_points = int(round(points))
+        self.time_us = np.arange(self.number_of_points) / sampling_rate_hz * 1e6
+        self.number_of_sequences = number_of_sequences
         self.awg_sources = awg_sources
 
-        if not np.isclose(points, self.num_points, rtol=0.0, atol=1e-9):
+        if not np.isclose(points, self.number_of_points, rtol=0.0, atol=1e-9):
             logger.warning(
                 "The sequence duration is not an integer multiple of samples"
             )
 
         #  5 => 1 for analog, 4 for 8 bit marker.
-        self.pulses = np.zeros((numseqs, 5 * len(self.awg_sources), self.num_points))
+        self.pulses = np.zeros((number_of_sequences, 5 * len(self.awg_sources), self.number_of_points))
         self.occupied = np.zeros(self.pulses.shape, dtype=bool)
         self.sequencer = None
-        self.sequencernames = None
+        self.sequencer_names = None
         self.flag_channels: Any
         self.warning_counter = 0
         self.properties = {"Values": "None"}
 
     def time_to_index(self, time: float) -> int:
-        points = self.samp_rate * time * 1e-6
+        points = self.sampling_rate_hz * time * 1e-6
         if not np.isclose(points, int(round(points))):
             logger.warning(
                 f"The start or duration is not an integer multiple of samples: "
@@ -175,7 +175,7 @@ class PulseSequence:
 
     def add_pulse(
         self,
-        numseq: int | tuple[int, int] | list[int],
+        sequence_index: int | tuple[int, int] | list[int],
         start: float,
         duration: float,
         channel: int = 0,
@@ -184,7 +184,7 @@ class PulseSequence:
         freq: tuple[float, float] | None = None,
     ) -> None:
         """return       analog channel pulse.
-        numseq:          which sequence to add the pulse to.
+        sequence_index:  which sequence to add the pulse to.
         start & duration:time in microseconds or points.
         inputtype:       'time'   => input in microseconds
                          'points' => points
@@ -199,45 +199,45 @@ class PulseSequence:
         if freq is not None:
             frequency, phase = freq
             frequency *= 10**-6
-            fr = np.cos(
+            waveform = np.cos(
                 2 * np.pi * frequency * self.time_us[int(start) : int(start + duration)]
                 + phase
             )
         else:
-            fr = 1
+            waveform = 1
 
-        if isinstance(numseq, (tuple, list)):
-            seq_index = slice(numseq[0], numseq[1])
+        if isinstance(sequence_index, (tuple, list)):
+            sequence_slice = slice(sequence_index[0], sequence_index[1])
         else:
-            seq_index = numseq
+            sequence_slice = sequence_index
 
         samples = slice(int(start), int(start + duration))
 
-        if self.occupied[seq_index, channel, samples].any():
+        if self.occupied[sequence_slice, channel, samples].any():
             logger.warning(
                 f"Overlapping pulses on AWG channel {channel} "
-                f"(sequence {numseq}, samples {samples.start}-{samples.stop})"
+                f"(sequence {sequence_index}, samples {samples.start}-{samples.stop})"
             )
             self.warning_counter += 1
-        self.occupied[seq_index, channel, samples] = True
+        self.occupied[sequence_slice, channel, samples] = True
 
         if channel % 5 == 0:
             # Analog channel
-            self.pulses[seq_index, channel, samples] += amplitude * fr
-            if np.abs(self.pulses[seq_index, channel, samples]).max(initial=0) > 1:
+            self.pulses[sequence_slice, channel, samples] += amplitude * waveform
+            if np.abs(self.pulses[sequence_slice, channel, samples]).max(initial=0) > 1:
                 logger.warning(
                     f"Analog channel {channel} exceeds full scale (|amplitude| > 1)"
                 )
                 self.warning_counter += 1
         else:
-            self.pulses[seq_index, channel, samples] = amplitude * fr
+            self.pulses[sequence_slice, channel, samples] = amplitude * waveform
 
     def make(self, name: str) -> None:
         logger.info(
             f"There were {self.warning_counter} warnings in pulse sequence generation",
             extra={"right": "done"},
         )
-        final = np.zeros((self.numseqs, 2 * len(self.awg_sources), self.num_points))
+        final = np.zeros((self.number_of_sequences, 2 * len(self.awg_sources), self.number_of_points))
         for source_index, source in enumerate(self.awg_sources):
             final[:, 2 * source_index, :] = self.pulses[:, 5 * source_index, :]
             markers = self.pulses[:, 5 * source_index + 1 : 5 * source_index + 5, :] != 0
@@ -250,16 +250,16 @@ class PulseSequence:
 
         hash1 = hashlib.sha1(final.tobytes()).hexdigest()
         hash2 = hashlib.sha1(str(self.sequencer).encode("utf-8")).hexdigest()
-        hash3 = hashlib.sha1(str(self.sequencernames).encode("utf-8")).hexdigest()
+        hash3 = hashlib.sha1(str(self.sequencer_names).encode("utf-8")).hexdigest()
         hash4 = hash1 + hash2 + hash3
         finalhash = hashlib.sha1(hash4.encode("utf-8")).hexdigest()
 
-        file_dir = get_settings().sequence_dir
+        sequence_directory = get_settings().sequence_dir
         np.savez(
-            file_dir / name,
+            sequence_directory / name,
             final,
             self.sequencer,
-            self.sequencernames,
+            self.sequencer_names,
             finalhash,
             self.properties,
             self.flag_channels,
@@ -403,9 +403,9 @@ class PulseBlasterSequence:
         if self.event_times[0] != 0:
             self.channel_bits.insert(0, 0)
             self.event_durations.insert(0, self.event_times[0])
-        self._pop_uncessary_entries()
+        self._pop_zero_length_entries()
 
-    def _pop_uncessary_entries(self) -> None:
+    def _pop_zero_length_entries(self) -> None:
         indices_to_pop = [
             index
             for index, duration in enumerate(self.event_durations)

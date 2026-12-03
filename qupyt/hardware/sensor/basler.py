@@ -118,8 +118,8 @@ class BaslerCam(Sensor, sensor_types=("Basler1920",)):
         """
         See :meth:`Sensor.acquire_data`.
         """
-        time_1 = time()
-        arr = np.zeros((self.number_measurements, *self.roi_shape))
+        start_time_s = time()
+        frames = np.zeros((self.number_measurements, *self.roi_shape))
         self.cam.StartGrabbingMax(self.number_measurements)
         if synchroniser is not None:
             synchroniser.trigger()
@@ -128,13 +128,13 @@ class BaslerCam(Sensor, sensor_types=("Basler1920",)):
                 5000, self._pylon.TimeoutHandling_ThrowException
             )
             frame = np.asarray(grab_result.Array)
-            arr[i] = frame
+            frames[i] = frame
             grab_result.Release()
-        time_2 = time()
+        end_time_s = time()
         logger.info(
-            f"Basler data acquisition took {time_2 - time_1} s", extra={"right": "done"}
+            f"Basler data acquisition took {end_time_s - start_time_s} s", extra={"right": "done"}
         )
-        return arr
+        return frames
 
     def _set_trigger_line(self, trigger_line: str) -> None:
         self.cam.TriggerSelector.SetValue("FrameStart")
@@ -192,28 +192,28 @@ class BaslerCam(Sensor, sensor_types=("Basler1920",)):
             - On success: Logs the height, width, and offsets with "done" on the right.
             - On failure: Logs the height, width, and offsets with "failed" on the right and raises the exception.
         """
-        roi_shape_h_and_w = roi_shape_and_offset[:2]
+        roi_height_and_width = roi_shape_and_offset[:2]
         roi_offset_x_and_y = roi_shape_and_offset[2:]
         try:
-            self._set_roi_shape(roi_shape_h_and_w)
+            self._set_roi_shape(roi_height_and_width)
             self._set_roi_offset_x_and_y(roi_offset_x_and_y)
-            self.roi_shape = roi_shape_h_and_w
+            self.roi_shape = roi_height_and_width
             logger.info(
-                f"Set sensor ROI to height {roi_shape_h_and_w[0]}, width {roi_shape_h_and_w[1]}, "
+                f"Set sensor ROI to height {roi_height_and_width[0]}, width {roi_height_and_width[1]}, "
                 f"offset X {roi_offset_x_and_y[0]}, Y {roi_offset_x_and_y[1]}",
                 extra={"right": "done"},
             )
         except Exception as exc:
             logger.exception(
-                f"Set sensor ROI to height {roi_shape_h_and_w[0]}, width {roi_shape_h_and_w[1]}, "
+                f"Set sensor ROI to height {roi_height_and_width[0]}, width {roi_height_and_width[1]}, "
                 f"offset X {roi_offset_x_and_y[0]}, Y {roi_offset_x_and_y[1]}",
                 extra={"right": "failed"},
             )
             raise exc
 
-    def _set_roi_shape(self, roi_shape_h_and_w: list[int]) -> None:
-        self.cam.Height.SetValue(roi_shape_h_and_w[0])
-        self.cam.Width.SetValue(roi_shape_h_and_w[1])
+    def _set_roi_shape(self, roi_height_and_width: list[int]) -> None:
+        self.cam.Height.SetValue(roi_height_and_width[0])
+        self.cam.Width.SetValue(roi_height_and_width[1])
 
     def _set_roi_offset_x_and_y(self, roi_offset_x_and_y: list[int]) -> None:
         self.cam.OffsetX.SetValue(roi_offset_x_and_y[0])

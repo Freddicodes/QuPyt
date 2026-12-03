@@ -97,17 +97,17 @@ def run_measurement(
     synchroniser_params = params.get("synchroniser", {})
     upload_to_synchroniser = _as_bool(synchroniser_params.get("upload", True))
     has_dynamic_devices = bool(dynamic_devices.devices)
-    mid = _unique_filename(
+    timestamp_id = _unique_filename(
         params["experiment_type"], datetime.today().strftime("%Y-%m-%d-%H-%M-%S")
     )
     return_status = "all_fail"
-    params["filename"] = params["experiment_type"] + "_" + mid
+    params["filename"] = params["experiment_type"] + "_" + timestamp_id
     data_container = None
     try:
         data_container = Data(params["data"])
         data_container.set_dims_from_sensor(sensor)
         data_container.create_array()
-        data_container.set_filename((params["experiment_type"], mid))
+        data_container.set_filename((params["experiment_type"], timestamp_id))
         save_in_chunks = data_container.save_in_chunks
         __check_average_is_divisible_by_chunks(
             save_in_chunks=save_in_chunks, averages=int(params["averages"])
@@ -134,14 +134,14 @@ def run_measurement(
                 dynamic_devices.next_dynamic_step()
                 if has_dynamic_devices:
                     sleep(0.1)
-                for avg in tqdm(
+                for average_index in tqdm(
                     range(int(params["averages"])),
                     leave=(itervalue == (iterator_size - 1))
                     and (ps_itervalue == (ps_iterator_size - 1)),
                 ):
                     sleep(float(params.get("sleep", 0)))
                     data = sensor.acquire_data(synchroniser)
-                    data_container.update_data(data, ps_itervalue, itervalue, avg)
+                    data_container.update_data(data, ps_itervalue, itervalue, average_index)
             dynamic_devices.current_dynamic_step = 0
         return_status = "success"
     except Exception:

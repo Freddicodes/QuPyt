@@ -47,12 +47,12 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
         self, configuration: dict[str, Any], channel_mapping: dict[str, Any]
     ) -> None:
         self.device_type: str = "TekAWG"
-        self.samprate: float = 5e9
+        self.sampling_rate_hz: float = 5e9
         self.channel_mapping = channel_mapping
         self.flag_channels = self._extract_flags(channel_mapping)
 
-        self.wavenames: list[str]
-        self.seqrepeats: list[int]
+        self.waveform_names: list[str]
+        self.sequence_repeats: list[int]
         self.waveform_block: np.ndarray
         self.sequence_options: dict[str, Any] = {}
         self.analog_amplitude: float = 1.0
@@ -122,7 +122,7 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
         sequence_translator = PulseSequenceYaml(
             self.channel_mapping,
             self.channels,
-            samprate=self.samprate,
+            sampling_rate_hz=self.sampling_rate_hz,
             yaml_file=ps_yaml_file,
         )
         sequence_translator.translate_yaml_to_numeric_instructions()
@@ -130,7 +130,7 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
         self._get_logical_awg_steps()  # Validate cached flag metadata before upload.
         self._upload_waveforms()
         self._raise_on_awg_errors("waveform upload")
-        self._sequence("autoseq", nongatereps=1)
+        self._sequence("autoseq", non_gate_repetitions=1)
         self._raise_on_awg_errors("sequencer construction")
         logger.info(
             "Loaded and sequenced current pulse sequence", extra={"right": "done"}
@@ -147,32 +147,32 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
                 self._set_marker_amplitude(channel, marker, self.marker_amplitude)
         logger.info("Configured AWG", extra={"right": "done"})
 
-    def _upload_waveform(self, wavename: str, waveform: np.ndarray) -> None:
-        self.instance.write('wlist:waveform:delete "' + wavename + '"')
+    def _upload_waveform(self, waveform_name: str, waveform: np.ndarray) -> None:
+        self.instance.write('wlist:waveform:delete "' + waveform_name + '"')
         self.instance.write(
-            'wlist:waveform:new "' + wavename + '",' + str(waveform.shape[1]) + ",real"
+            'wlist:waveform:new "' + waveform_name + '",' + str(waveform.shape[1]) + ",real"
         )
         self.instance.write_binary_values(
-            'wlist:waveform:data "' + wavename + '",', waveform[0, :]
+            'wlist:waveform:data "' + waveform_name + '",', waveform[0, :]
         )
         self.instance.write_binary_values(
-            'wlist:waveform:marker:data "' + wavename + '",',
+            'wlist:waveform:marker:data "' + waveform_name + '",',
             waveform.astype(np.uint8)[1, :],
             datatype="B",
         )
-        logger.info(f"Uploaded waveform {wavename}", extra={"right": "done"})
+        logger.info(f"Uploaded waveform {waveform_name}", extra={"right": "done"})
         self.opc_wait()
 
-    def _sequence(self, seqname: str, nongatereps: int = 1) -> None:
+    def _sequence(self, sequence_name: str, non_gate_repetitions: int = 1) -> None:
         mode = self._get_awg_sequence_mode()
         logical_steps = self._get_logical_awg_steps()
         if mode == "flat":
-            self._sequence_flat(seqname, logical_steps, nongatereps=nongatereps)
+            self._sequence_flat(sequence_name, logical_steps, non_gate_repetitions=non_gate_repetitions)
             return
         if mode == "repeated_child":
             self._raise_if_repeated_child_is_unverified_model()
             self._sequence_repeated_child(
-                seqname, logical_steps, nongatereps=nongatereps
+                sequence_name, logical_steps, non_gate_repetitions=non_gate_repetitions
             )
             return
         error = ValueError(
@@ -184,9 +184,9 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
 
     def _sequence_flat(
         self,
-        seqname: str,
+        sequence_name: str,
         logical_steps: list[Self.AWGSequenceStep],
-        nongatereps: int = 1,
+        non_gate_repetitions: int = 1,
     ) -> None:
         if len(logical_steps) > self.awg_max_sequence_steps:
             error = ValueError(
@@ -203,39 +203,39 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
         self.instance.write('slist:sequence:delete "sub"')
         self.instance.write(f'slist:sequence:new "sub",{len(logical_steps)},{tracks}')
         self.instance.write('slist:sequence:event:jtiming "sub", immediate')
-        for i, step in enumerate(logical_steps, start=1):
+        for step_number, step in enumerate(logical_steps, start=1):
             for track, channel in enumerate(self.channels, start=1):
-                self._configure_waveform_step("sub", i, step, channel, track)
+                self._configure_waveform_step("sub", step_number, step, channel, track)
 
-        self.instance.write(f'slist:sequence:delete "{seqname}"')
-        self.instance.write(f'slist:sequence:new "{seqname}",2,{tracks}')
-        self.instance.write(f'slist:sequence:step2:goto "{seqname}",first')
-        self.instance.write(f'slist:sequence:event:jtiming "{seqname}", immediate')
+        self.instance.write(f'slist:sequence:delete "{sequence_name}"')
+        self.instance.write(f'slist:sequence:new "{sequence_name}",2,{tracks}')
+        self.instance.write(f'slist:sequence:step2:goto "{sequence_name}",first')
+        self.instance.write(f'slist:sequence:event:jtiming "{sequence_name}", immediate')
 
         # for gating pulse
-        self.instance.write(f'slist:sequence:step1:goto "{seqname}", first')
-        self.instance.write(f'slist:sequence:step1:ejinput "{seqname}", ATR')
-        self.instance.write(f'slist:sequence:step1:ejump "{seqname}", 2')
+        self.instance.write(f'slist:sequence:step1:goto "{sequence_name}", first')
+        self.instance.write(f'slist:sequence:step1:ejinput "{sequence_name}", ATR')
+        self.instance.write(f'slist:sequence:step1:ejump "{sequence_name}", 2')
         for track, channel in enumerate(self.channels, start=1):
             self.instance.write(
-                f'slist:sequence:step1:tasset{track}:waveform "{seqname}","{self.wavenames[0]}_{channel}"'
+                f'slist:sequence:step1:tasset{track}:waveform "{sequence_name}","{self.waveform_names[0]}_{channel}"'
             )
 
         # for actual seq
-        self.instance.write(f'slist:sequence:step2:rcount "{seqname}", {nongatereps}')
+        self.instance.write(f'slist:sequence:step2:rcount "{sequence_name}", {non_gate_repetitions}')
         for track in range(1, tracks + 1):
-            self.instance.write(f'SLIS:SEQ:STEP2:TASS{track}:SEQ "{seqname}","sub"')
+            self.instance.write(f'SLIS:SEQ:STEP2:TASS{track}:SEQ "{sequence_name}","sub"')
 
         for track, channel in enumerate(self.channels, start=1):
-            self.instance.write(f'SOURCE{channel}:CASS:SEQUENCE "{seqname}",{track}')
+            self.instance.write(f'SOURCE{channel}:CASS:SEQUENCE "{sequence_name}",{track}')
         self.opc_wait()
         logger.info("Set up sequencer", extra={"right": "done"})
 
     def _sequence_repeated_child(
         self,
-        seqname: str,
+        sequence_name: str,
         logical_steps: list[Self.AWGSequenceStep],
-        nongatereps: int = 1,
+        non_gate_repetitions: int = 1,
     ) -> None:
         # This parent/child sequencer upload uses Tek AWG70000-series SCPI and
         # was tested on TEKTRONIX AWG70001B firmware FV:8.1.0266.0. Similar Tek
@@ -257,13 +257,13 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
             len(suffix),
             compact_body_steps,
             top_level_steps,
-            len(set(self.wavenames)),
+            len(set(self.waveform_names)),
         )
         # Keep waveform memory unchanged: the child is a sequence asset that
         # references already-uploaded waveforms, not a concatenated waveform.
         tracks = len(self.channels)
         child_sequence = "child"
-        top_sequence = seqname
+        top_sequence = sequence_name
 
         self.instance.write(f'slist:sequence:delete "{child_sequence}"')
         self.instance.write(
@@ -292,7 +292,7 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
         self.instance.write(f'slist:sequence:step1:ejump "{top_sequence}", 2')
         for track, channel in enumerate(self.channels, start=1):
             self.instance.write(
-                f'slist:sequence:step1:tasset{track}:waveform "{top_sequence}","{self.wavenames[0]}_{channel}"'
+                f'slist:sequence:step1:tasset{track}:waveform "{top_sequence}","{self.waveform_names[0]}_{channel}"'
             )
 
         body_step = 2
@@ -367,11 +367,11 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
         return str(self.sequence_options.get("awg_sequence_mode", "flat"))
 
     def _get_logical_awg_steps(self) -> list[AWGenerator.AWGSequenceStep]:
-        if len(self.wavenames) != len(self.seqrepeats):
+        if len(self.waveform_names) != len(self.sequence_repeats):
             error = ValueError(
                 "Tek AWG sequence metadata mismatch: "
-                f"{len(self.wavenames)} waveform names but "
-                f"{len(self.seqrepeats)} repeat counts."
+                f"{len(self.waveform_names)} waveform names but "
+                f"{len(self.sequence_repeats)} repeat counts."
             )
             logger.error(error)
             raise error
@@ -380,14 +380,14 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
             for selector in selectors:
                 parse_awg_flag(selector, self.channels)
         steps = []
-        for wavename, repeat in zip(self.wavenames, self.seqrepeats):
+        for waveform_name, repeat in zip(self.waveform_names, self.sequence_repeats):
             repeat = int(repeat)
             self._validate_awg_repeat_count(repeat, f"step {len(steps) + 1}")
             steps.append(
                 AWGenerator.AWGSequenceStep(
-                    waveform=str(wavename),
+                    waveform=str(waveform_name),
                     repeat=repeat,
-                    flags=tuple(sorted(self.flag_values.get(wavename, []))),
+                    flags=tuple(sorted(self.flag_values.get(waveform_name, []))),
                 )
             )
         return steps
@@ -567,13 +567,13 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
             logger.error(error)
             raise error
 
-    def _load_sequence_block(self, seqname: Path) -> None:
-        block = np.load(seqname)
+    def _load_sequence_block(self, sequence_name: Path) -> None:
+        block = np.load(sequence_name)
         self.waveform_block = block["arr_0"]
-        self.seqrepeats = list(block["arr_1"])
-        self.wavenames = list(block["arr_2"])
+        self.sequence_repeats = list(block["arr_1"])
+        self.waveform_names = list(block["arr_2"])
         self.flag_values = pickle.loads(block["arr_5"])
-        logger.info("Loaded wave sequence from file", extra={"right": seqname})
+        logger.info("Loaded wave sequence from file", extra={"right": sequence_name})
 
     def _clear_awg(self) -> None:
         self.instance.write("slist:sequence:delete all")
@@ -582,22 +582,24 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
         self.opc_wait()
 
     def _upload_waveforms(self) -> None:
-        time_1 = time()
-        sorted_wavenames = sorted(set(self.wavenames))
-        for i, wavename in tqdm(
-            enumerate(sorted_wavenames),
-            total=len(sorted_wavenames),
+        start_time_s = time()
+        sorted_waveform_names = sorted(set(self.waveform_names))
+        for waveform_index, waveform_name in tqdm(
+            enumerate(sorted_waveform_names),
+            total=len(sorted_waveform_names),
             ascii=True,
             desc="uploading waveforms",
         ):
             for channel_index, channel in enumerate(self.channels):
                 self._upload_waveform(
-                    f"{wavename}_{channel}",
-                    self.waveform_block[i, channel_index * 2 : (channel_index * 2) + 2],
+                    f"{waveform_name}_{channel}",
+                    self.waveform_block[
+                        waveform_index, channel_index * 2 : (channel_index * 2) + 2
+                    ],
                 )
                 self.opc_wait()
         logger.info(
-            f"Uploaded Tektronix AWG waveforms in {time() - time_1} seconds",
+            f"Uploaded Tektronix AWG waveforms in {time() - start_time_s} seconds",
             extra={"right": "done"},
         )
 
@@ -613,8 +615,8 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
         )
 
     def _set_sampling_rate(self) -> None:
-        self.instance.write(f"source:frequency {self.samprate}")
-        logger.info("Set AWG sampling rate to", extra={"right": self.samprate})
+        self.instance.write(f"source:frequency {self.sampling_rate_hz}")
+        logger.info("Set AWG sampling rate to", extra={"right": self.sampling_rate_hz})
         self.opc_wait()
 
     def _set_marker_amplitude(
@@ -644,7 +646,7 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
         self.device_type = device_type
 
     def _set_sampling_rate_attribute(self, sampling_rate: float) -> None:
-        self.samprate = sampling_rate
+        self.sampling_rate_hz = sampling_rate
 
     def _set_channels_attribute(self, channels: list[int]) -> None:
         self.channels = channels
@@ -733,34 +735,36 @@ class AWGenerator(VisaObject, Synchroniser, synchroniser_types=("TekAWG",)):
             logger.error(message)
             raise ValueError(message)
 
-    def plot_waveform(self, wavename: str) -> None:
+    def plot_waveform(self, waveform_name: str) -> None:
         """
         Convenience function to query and plot the values that were previously
         uploaded to the AWG. This can be very usefull to verify, that
         the upload worked as expected.
 
         Args:
-            wavename: Identifier of the uploaded sequence block to query and plot.
+            waveform_name: Identifier of the uploaded sequence block to query and plot.
         """
         with install_hint("tekawg"):
             import matplotlib.pyplot as plt
 
         marker = self.instance.query_binary_values(
-            'wlist:waveform:marker:data? "' + wavename + '"', datatype="B"
+            'wlist:waveform:marker:data? "' + waveform_name + '"', datatype="B"
         )
         analog = self.instance.query_binary_values(
-            'wlist:waveform:data? "' + wavename + '"'
+            'wlist:waveform:data? "' + waveform_name + '"'
         )
         markers = np.zeros((4, len(marker)))
         logger.debug(
             "Marker shape %s, analog shape %s", np.shape(markers), np.shape(analog)
         )
-        for i, mark in enumerate(marker):
-            num = bin(mark)[2:]
-            if not len(num) < 5:
-                for j in range(1, 5):
+        for sample_index, mark in enumerate(marker):
+            marker_bits = bin(mark)[2:]
+            if not len(marker_bits) < 5:
+                for bit_index in range(1, 5):
                     try:
-                        markers[-j, i] = int(num[-(j + 4)])
+                        markers[-bit_index, sample_index] = int(
+                            marker_bits[-(bit_index + 4)]
+                        )
                     except Exception:
                         logger.debug(f"Marker byte {mark} has fewer marker bits")
                         break

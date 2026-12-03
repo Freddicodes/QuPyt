@@ -20,17 +20,17 @@ class VisaObject:
     to connect via the VISA protocol.
     """
 
-    def __init__(self, handle: str, s_type: str) -> None:
+    def __init__(self, handle: str, source_type: str) -> None:
         """
         handle: visa adress of signal source
-        s_type: source type (SRS, RS)...
+        source_type: source type (SRS, RS)...
         """
-        self.known_s_types = ["SRS", "SMA", "SMB", "Rigol", "TekAWG", "TekAFG"]
+        self.known_source_types = ["SRS", "SMA", "SMB", "Rigol", "TekAWG", "TekAFG"]
         self.handle = handle
-        self.s_type = s_type
-        if self.s_type not in self.known_s_types:
+        self.source_type = source_type
+        if self.source_type not in self.known_source_types:
             error = ConfigurationError(
-                "the VISA device type", self.s_type, self.known_s_types
+                "the VISA device type", self.source_type, self.known_source_types
             )
             logger.error(error)
             raise error
@@ -43,25 +43,25 @@ class VisaObject:
         try:
             self.instance = resource_manager.open_resource(handle)
             self.instance.timeout = 60000
-            logger.info(f"Opening {s_type} at address {handle}", extra={"right": "done"})
+            logger.info(f"Opening {source_type} at address {handle}", extra={"right": "done"})
         except Exception:
             logger.exception(
-                f"Opening {s_type} at address {handle}", extra={"right": "failed"}
+                f"Opening {source_type} at address {handle}", extra={"right": "failed"}
             )
             raise
 
     def __repr__(self) -> str:
-        return f"VisaObject(handle: {self.handle}, s_type: {self.s_type})"
+        return f"VisaObject(handle: {self.handle}, source_type: {self.source_type})"
 
     def __str__(self) -> str:
-        return f"VisaObject(handle: {self.handle}, s_type: {self.s_type})"
+        return f"VisaObject(handle: {self.handle}, source_type: {self.source_type})"
 
     def _get_instructions(self) -> None:
         """
         Get set of instructions depending
         on type of signal source.
         """
-        if self.s_type == "SRS":
+        if self.source_type == "SRS":
             self.command = {
                 "SetAmpl1": "AMPR ",
                 "GetAmpl1": "AMPR?",
@@ -70,7 +70,7 @@ class VisaObject:
                 "OPC": "*OPC?",
             }
 
-        elif self.s_type == "SMB" or self.s_type == "SMA":
+        elif self.source_type == "SMB" or self.source_type == "SMA":
             self.command = {
                 "SetAmpl1": "POW ",
                 "GetAmpl1": "POW?",
@@ -79,7 +79,7 @@ class VisaObject:
                 "OPC": "*OPC?",
             }
 
-        elif self.s_type == "Rigol":
+        elif self.source_type == "Rigol":
             self.command = {
                 "OPC": "*OPC?",
                 "GetAmpl1": "VOLT?",
@@ -112,10 +112,10 @@ class VisaObject:
                 "GetOutp2": "OUTP2?",
             }
 
-        elif self.s_type == "TekAWG":
+        elif self.source_type == "TekAWG":
             self.command = {"OPC": "*OPC?"}
 
-        elif self.s_type == "TekAFG":
+        elif self.source_type == "TekAFG":
             self.command = {
                 "SetAmpl1": "SOURce1:VOLTage:LEVel:IMMediate:AMPLitude ",
                 "GetAmpl1": "SOURce1:VOLTage:LEVel:IMMediate:AMPLitude?",
@@ -142,33 +142,33 @@ class VisaObject:
         """
         last_response = ""
         for attempt in range(3):
-            opc = self.instance.query(self.command["OPC"])
-            last_response = opc
+            operation_complete = self.instance.query(self.command["OPC"])
+            last_response = operation_complete
             try:
-                if float(opc.strip()) != 0:
+                if float(operation_complete.strip()) != 0:
                     return
             except ValueError:
                 logger.warning(
-                    f"{self.s_type} returned invalid OPC response {opc!r}; "
+                    f"{self.source_type} returned invalid OPC response {operation_complete!r}; "
                     f"retrying ({attempt + 1}/3)"
                 )
             sleep(0.1)
         raise TimeoutError(
-            f"{self.s_type} did not return a valid OPC response. "
+            f"{self.source_type} did not return a valid OPC response. "
             f"Last response was {last_response!r}."
         )
 
     def close(self) -> None:
-        if self.s_type == "TekAWG":
+        if self.source_type == "TekAWG":
             logger.info("Sleeping for 5 seconds in close to prevent TCP/IP issues")
             sleep(5)
         try:
             self.instance.close()
             self.instance.visalib._registry.clear()
             logger.info(
-                f"Closing {self.s_type} at address {self.handle}", extra={"right": "done"}
+                f"Closing {self.source_type} at address {self.handle}", extra={"right": "done"}
             )
         except Exception:
             logger.exception(
-                f"Closing {self.s_type} at address {self.handle}", extra={"right": "failed"}
+                f"Closing {self.source_type} at address {self.handle}", extra={"right": "failed"}
             )
