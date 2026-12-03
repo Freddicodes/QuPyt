@@ -39,11 +39,11 @@ class YamlSequence:
             self.pulse_sequence[sequence_block][pulse_channel][
                 f"pulse{self.counter[sequence_block][pulse_channel]}"
             ] = {
-                "start": start,
-                "duration": duration,
-                "amplitude": amplitude,
-                "frequency": frequency,
-                "phase": phase,
+                "start": float(start),
+                "duration": float(duration),
+                "amplitude": float(amplitude),
+                "frequency": float(frequency),
+                "phase": float(phase),
                 # "sequence_block": sequence_block
             }
             self.counter[sequence_block][pulse_channel] += 1
@@ -55,7 +55,9 @@ class YamlSequence:
         file_path = get_settings().sequence_dir
         file_name = f"sequence_{sequence_number_string}.yaml"
         self.pulse_sequence["sequencing_order"] = self.sequencing_order
-        self.pulse_sequence["sequencing_repeats"] = self.sequencing_repeats
+        self.pulse_sequence["sequencing_repeats"] = [
+            int(repeats) for repeats in self.sequencing_repeats
+        ]
         with open(file_path / file_name, "w", encoding="utf-8") as file:
             yaml.dump(self.pulse_sequence, file)
 
