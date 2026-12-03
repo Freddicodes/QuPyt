@@ -252,11 +252,12 @@ class PulseSequence:
         final = np.zeros((self.numseqs, 2 * len(self.awg_sources), self.num_points))
         for source_index, source in enumerate(self.awg_sources):
             final[:, 2 * source_index, :] = self.pulses[:, 5 * source_index, :]
+            markers = self.pulses[:, 5 * source_index + 1 : 5 * source_index + 5, :] != 0
             final[:, 2 * source_index + 1, :] = (
-                self.pulses[:, 5 * source_index + 1, :] * 2**7
-                + self.pulses[:, 5 * source_index + 2, :] * 2**6
-                + self.pulses[:, 5 * source_index + 3, :] * 2**5
-                + self.pulses[:, 5 * source_index + 4, :] * 2**4
+                markers[:, 0] * 2**7
+                + markers[:, 1] * 2**6
+                + markers[:, 2] * 2**5
+                + markers[:, 3] * 2**4
             )
 
         hash1 = hashlib.sha1(final.tobytes()).hexdigest()
