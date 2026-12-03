@@ -351,12 +351,14 @@ class PulseBlasterSequence:
 
     def _get_event_durations(self) -> None:
         self.event_durations = [
-            i - j for i, j in zip(self.event_times[1:], self.event_times[:-1])
+            earlier - later for earlier, later in zip(self.event_times[1:], self.event_times[:-1])
         ]
         if self.total_duration == "ignore":
             pass
         elif self.event_times[-1] > self.total_duration:
             self.event_durations.append(self.total_duration - self.event_times[-1])
+        elif self.event_times[-1] != self.total_duration:
+            self.event_durations.append(round(self.total_duration - self.event_times[-1], 6))
 
     def _event_to_sign(self, event: str) -> int:
         if event == "up":
