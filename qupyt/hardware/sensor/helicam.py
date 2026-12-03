@@ -83,6 +83,7 @@ class HeliCam(Sensor, sensor_types=("HeliC3",)):
             self._update_from_configuration(configuration)
         self.he_sys = self._heli.LibHeLIC()
         self.roi_shape = [300, 300]
+        self.is_open = False
 
     def __repr__(self) -> str:
         return f"HeliCam(configuration: {self.initial_configuration_dict})"
@@ -107,6 +108,9 @@ class HeliCam(Sensor, sensor_types=("HeliC3",)):
         Opens the camera and loads the firmware.
         Flushes the camera buffer, and sets the cameras attribute map.
         """
+        if self.is_open:
+            return
+
         self.he_sys.Open(0, sys="c3cam_sl70")
         res = 1
         while res > 0:
@@ -117,6 +121,7 @@ class HeliCam(Sensor, sensor_types=("HeliC3",)):
             1, self._heli.LibHeLIC.CamDataFmt["DF_I16Q16"], 0, 0, 0
         )
         self.he_sys.SetTimeout(10000)
+        self.is_open = True
         logger.info("Heli C3 opened".ljust(65, ".") + "[done]")
 
     def acquire_data(self, synchroniser: Synchroniser | None = None) -> np.ndarray:
@@ -157,4 +162,5 @@ class HeliCam(Sensor, sensor_types=("HeliC3",)):
         """Closes the the camera.
         A new camera instance may now be created."""
         self.he_sys.Close()
+        self.is_open = False
         logger.info("HeliCam C3 closed".ljust(65, ".") + "[done]")

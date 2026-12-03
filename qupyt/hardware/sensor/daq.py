@@ -93,6 +93,10 @@ class DAQ(Sensor, sensor_types=("DAQ",)):
         Configures an analog input voltage channel,
         sample clock and start trigger.
         """
+        if hasattr(self, "daq_task"):
+            # if the DAQ is already open, close it first to avoid resource leaks
+            self.close()
+
         try:
             self.NsampsPerDAQread: float = self.number_measurements
             self.daq_task = self._nidaqmx.Task()
@@ -191,4 +195,5 @@ class DAQ(Sensor, sensor_types=("DAQ",)):
             # hide the original setup error with a secondary AttributeError.
             return
         self.daq_task.close()
+        del self.daq_task
         logger.info("DAQ closed".ljust(65, "."))
