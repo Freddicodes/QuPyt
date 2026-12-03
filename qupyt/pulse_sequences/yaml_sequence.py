@@ -173,9 +173,8 @@ class ComplexSequence:
                 )
 
             # Generate quadratic phases
-            if phi_ud is not None:
-                for k in range(N):
-                    phase_block.append(((k * (k + 1)) / 2 * phi_ud) % (2 * np.pi))
+            for k in range(N):
+                phase_block.append(((k * (k + 1)) / 2 * phi_ud) % (2 * np.pi))
 
         else:
             raise ValueError(f"Unsupported sequence family: {seq_type}")
