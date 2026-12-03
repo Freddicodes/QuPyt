@@ -51,18 +51,14 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
         If an IP is not introduced -- search a device in the network.
         If an IP is introduced -- checks if correct and tries to connect.
         """
-        # if no IP adress is provided, try to detect one:
         try:
             self.pulser = self._pulsestreamer.PulseStreamer(self.address)
-            logger.info(
-                f"Pulse Streamer connected at {self.address}".ljust(65, ".") + "[done]"
-            )
-            print("Connected.\n-------------------------------------------\n")
-        except AssertionError:
-            logger.exception(
-                f"No pulse streamer with the IP address {self.address}".ljust(65, ".")
-                + "[failed]"
-            )
+        except AssertionError as err:
+            logger.error(f"No pulse streamer with the IP address {self.address}")
+            raise ConnectionError(f"Could not connect to the PulseStreamer at {self.address}.") from err
+        logger.info(
+            f"Pulse Streamer connected at {self.address}".ljust(65, ".") + "[done]"
+        )
 
     def close(self) -> None:
         """
