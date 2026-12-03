@@ -55,11 +55,11 @@ def write_user_ps(path: Path, params: dict[str, Any]) -> dict[str, Any] | None:
     Load user specified pulse sequence definition and
     execute it to generate the pulse sequence.
     """
-    sequence_dir = get_settings().sequence_dir
-    previous_sequence_files = {
-        sequence_file: sequence_file.stat().st_mtime_ns
-        for sequence_file in sequence_dir.glob("sequence_*.yaml")
-    }
+    old_sequence_files = get_settings().sequence_dir.glob("sequence_*.yaml")
+    for old_sequence_file in old_sequence_files:
+        # remove files of previous runs
+        old_sequence_file.unlink()
+
     user_ps = cast(UserPulseSeqProtocol, _load_module_from_path(path))
     dependent_parameters = user_ps.generate_sequence(params)
     return dependent_parameters
