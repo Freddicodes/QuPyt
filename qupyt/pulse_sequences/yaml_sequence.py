@@ -148,15 +148,14 @@ class ComplexSequence:
 
         if seq_name == "XY":
             # base: XY4 block
-            phase_block = [0, np.pi / 2, 0, np.pi / 2]
-
-            # build XY-N block: XY_{2N} = XY_N + reverse(XY_N)
-            while len(phase_block) < N:
-                phase_block = phase_block + phase_block[::-1]
-
-            # XY only defined for N = 4 * 2^k
-            if len(phase_block) != N:
-                raise ValueError(f"Invalid XY lenght: {N}. N must be 4, 8, 16, 32, ...")
+            xy4 = [0, np.pi / 2, 0, np.pi / 2]
+            xy8 = xy4 + xy4[::-1]
+            # XY16 = XY8 followed by phase inverted XY8
+            xy16 = xy8 + [phase + np.pi for phase in xy8]
+            phase_blocks = {4: xy4, 8: xy8, 16: xy16}
+            if N not in phase_blocks:
+                raise ValueError(f"Invalid XY length: {N}. N must be 4, 8, or 16.")
+            phase_block = phase_blocks[N]
 
         elif (
             seq_name == "UD"
@@ -180,9 +179,6 @@ class ComplexSequence:
 
         else:
             raise ValueError(f"Unsupported sequence family: {seq_type}")
-
-        if phase_block is None:
-            raise RuntimeError("phase_block was not initialized.")
 
         self.phases = initial_phase + list(phase_block) * n + final_phase
 
