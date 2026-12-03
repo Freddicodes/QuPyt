@@ -1,5 +1,6 @@
 import logging
 from typing import Any
+import math
 
 import numpy as np
 import yaml
@@ -57,7 +58,9 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
             self.pulser = self._pulsestreamer.PulseStreamer(self.address)
         except AssertionError as err:
             logger.error(f"No pulse streamer with the IP address {self.address}")
-            raise ConnectionError(f"Could not connect to the PulseStreamer at {self.address}.") from err
+            raise ConnectionError(
+                f"Could not connect to the PulseStreamer at {self.address}."
+            ) from err
         logger.info(
             f"Pulse Streamer connected at {self.address}".ljust(65, ".") + "[done]"
         )
@@ -129,6 +132,19 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
                 )
                 * 1e3
             )
+
+            # round the start and end to 1ns sampling unit, then compare
+            end_pulse_i = start_pulse_i + len_pulse_i
+            rounded_start = math.floor(start_pulse_i + 0.5)
+            rounded_end = math.floor(end_pulse_i + 0.5)
+
+            if rounded_start != start_pulse_i or rounded_end != end_pulse_i:
+                logger.warning(
+                    "Warning: Sampling unit is 1ns. Time values are being rounded."
+                )
+            start_pulse_i = rounded_start
+            len_pulse_i = rounded_end - rounded_start
+
             # Check if pulses are well defined
             if pointer_i > start_pulse_i:
                 logger.error(
@@ -172,39 +188,18 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
                 )
                 raise PulseSequenceError
 
-            # Check for non-multples of the sampling time.
-            if (start_pulse_i - round(start_pulse_i) != 0) or (
-                len_pulse_i - round(len_pulse_i) != 0
-            ):
-                logger.warning(
-                    "Warning: Sampling unit is 1ns. Time values are being rounded."
-                )
-                # Round the values and turn into integers
-                start_pulse_i = int(round(start_pulse_i))
-                len_pulse_i = int(round(len_pulse_i))
-                # Append a low and a high for each pulse: ___----
-                self.seq.append((start_pulse_i - pointer_i, 0))
-                self.seq.append((len_pulse_i, 1))
-                # Update pointer
-                pointer_i = start_pulse_i + len_pulse_i
+            self.seq.append((start_pulse_i - pointer_i, 0))
+            self.seq.append((len_pulse_i, 1))
+            pointer_i = start_pulse_i + len_pulse_i
 
-            else:
-                # Turn into integers
-                start_pulse_i = int(start_pulse_i)
-                len_pulse_i = int(len_pulse_i)
-                # Append a low and a high for each pulse: ___----
-                self.seq.append((start_pulse_i - pointer_i, 0))
-                self.seq.append((len_pulse_i, 1))
-                # Update pointer
-                pointer_i = start_pulse_i + len_pulse_i
-
-        # Check if the sequence is longer than the defined total time.
+        # Check if sequence is longer than the defined total time.
         if pointer_i > self.total_duration and self.total_duration_unparsed != "ignore":
             logger.error(
                 f"Error: {self.channel_key} duration exceeds the defined total time."
             )
             raise PulseSequenceError
-        # Add the final low to make the sequence last its length
+
+        # And the final low tomake the sequence last its length
         if self.total_duration_unparsed != "ignore":
             self.seq.append((self.total_duration - pointer_i, 0))
         return self.seq
@@ -245,15 +240,14 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
                 self.total_duration = np.inf
             if total_duration_unparsed != "ignore":
                 total_duration = float(total_duration_unparsed) * 1e3  # convert to ns
-                if total_duration - round(total_duration) != 0:
+                rounded_total = math.floor(total_duration + 0.5)
+                if rounded_total != total_duration:
                     logger.warning(
                         "Warning: The total duration is not multiple of the\
                                 sampling time and is being rounded!".ljust(65, ".")
                         + "[WARNING]"
                     )
-                    self.total_duration = int(round(total_duration))
-                else:
-                    self.total_duration = int(total_duration)
+                self.total_duration = rounded_total
 
             # Generate Sequence objects for all pulseseqeunce blocks.
             # These will be sequenced together later.
@@ -286,16 +280,16 @@ class PStreamer(Synchroniser, synchroniser_types=("SwabInstPS",)):
         For now pass, write it later.
         """
         if self.sequence is None:
-            raise RuntimeError("No pulse sequence loaded; the PulseStreamer needs synchroniser.upload: true")
+            raise RuntimeError(
+                "No pulse sequence loaded; the PulseStreamer needs synchroniser.upload: true"
+            )
 
         # never runs the seq
         n_runs = 1
 
         # reset the device - all outputs 0V
         self.pulser.reset()
-        self.pulser.constant(
-            self._pulsestreamer.OutputState.ZERO()
-        )  # all outputs 0V
+        self.pulser.constant(self._pulsestreamer.OutputState.ZERO())  # all outputs 0V
         final = self._pulsestreamer.OutputState.ZERO()
 
         # Start the sequence after the upload and disable
