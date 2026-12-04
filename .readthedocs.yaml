@@ -10,5 +10,10 @@ build:
   os: ubuntu-24.04
   tools:
     python: "3.14"
+  # plantuml renders the UML diagrams; graphviz is used by plantuml and by
+  # the inheritance diagrams.
+  apt_packages:
+    - plantuml
+    - graphviz
 sphinx:
   configuration: source/conf.py

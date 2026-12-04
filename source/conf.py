@@ -24,8 +24,13 @@ extensions = [
     "sphinx.ext.inheritance_diagram",
     # Google-style docstrings (see style.md).
     "sphinx.ext.napoleon",
+    # UML diagrams (``.. uml::``); needs the ``plantuml`` command, see development.rst.
+    "sphinxcontrib.plantuml",
 ]
 autodoc_member_order = "bysource"
+
+# Render the UML diagrams as SVG images.
+plantuml_output_format = "svg_img"
 
 templates_path = ["_templates"]
 exclude_patterns = []
