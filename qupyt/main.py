@@ -418,6 +418,14 @@ def _queue_leftover_files(waiting_room: Path) -> None:
         queue.put(str(yaml_file))
 
 
+def print_to_console_and_log(msg: str) -> None:
+    """
+    Print a message to the console (sys.stdout) and the log at level 'INFO'.
+    """
+    print(msg, flush=True)
+    logger.info(msg)
+
+
 def main() -> None:
     """
     Start the main measurement loop.
@@ -425,8 +433,10 @@ def main() -> None:
     settings = load_settings()
     make_userdirs()
     _configure_logging(settings)
-    logger.info(f"Welcome to\n{qupyt_logo_text}")
-    logger.info("Started Program")
+    print_to_console_and_log(f"Welcome to\n{qupyt_logo_text}")
+    print_to_console_and_log(
+        f"Waiting for changes in: {str(settings.waiting_room_dir.absolute())}"
+    )
     global event_thread
     event_thread = threading.Event()
     global stop
