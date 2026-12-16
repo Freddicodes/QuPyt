@@ -105,15 +105,8 @@ def gen_rabi(
         sequence_blocks=["start_block"],
     )
 
-    for i, pulse in enumerate(mw_durations):
-        rabi.add_pulse(
-            "MW",
-            buffer_time + laser_duration + laser_mw_offset,
-            pulse,
-            amplitude=MW_amplitude,
-            frequency=AWG_frequency,
-            sequence_blocks=[f"block_{i}"],
-        )
+    def add_laser_pulses(mw_duration: float, sequence_blocks: list[str]) -> None:
+        """Add the initialization and readout laser of both halves to the given blocks."""
         for j in range(2):
             rabi.add_pulse(  # initialization laser
                 "LASER",
@@ -121,21 +114,38 @@ def gen_rabi(
                 laser_duration,
                 frequency=AOM_frequency,
                 amplitude=0.2,
-                sequence_blocks=["wait_loop", "start_block", f"block_{i}"],
+                sequence_blocks=sequence_blocks,
             )
-            rabi.add_pulse(
+            rabi.add_pulse(  # readout laser
                 "LASER",
                 j * time_half
                 + buffer_time
                 + laser_duration
                 + laser_mw_offset
-                + pulse
+                + mw_duration
                 + mw_laser_offset,
                 laser_duration,
                 frequency=AOM_frequency,
                 amplitude=0.2,
-                sequence_blocks=["wait_loop", "start_block", f"block_{i}"],
+                sequence_blocks=sequence_blocks,
             )
+
+    # Warm-up blocks get the laser pulses once, with the timing of the first measurement block.
+    warm_up_blocks: list[str] = ["wait_loop", "start_block"]
+    add_laser_pulses(mw_durations[0], warm_up_blocks)
+
+    for i, pulse in enumerate(mw_durations):
+        measurement_block: str = f"block_{i}"
+        rabi.add_pulse(
+            "MW",
+            buffer_time + laser_duration + laser_mw_offset,
+            pulse,
+            amplitude=MW_amplitude,
+            frequency=AWG_frequency,
+            sequence_blocks=[measurement_block],
+        )
+        add_laser_pulses(pulse, [measurement_block])
+        for j in range(2):
             rabi.add_pulse(
                 "READ",
                 j * time_half
@@ -146,7 +156,7 @@ def gen_rabi(
                 + mw_laser_offset
                 + readout_offset,
                 read_trigger_duration,
-                sequence_blocks=[f"block_{i}"],
+                sequence_blocks=[measurement_block],
             )
 
     rabi.sequencing_order = ["wait_loop", "start_block", "wait_loop"] + [
