@@ -9,7 +9,25 @@ def linspace_discrete_by_intervals(
     length_us: float, n_intervals: int, sampling_rate: float, tol_samples: float = 1e-9
 ) -> list[float]:
     """
-    Endpoint is always excluded.
+    Split the range from 0 to ``length_us`` into equal steps on the sampling grid.
+
+    The start point 0 is excluded; the end point is included. Every step is a
+    whole number of samples.
+
+    Args:
+        length_us: End of the range in microseconds.
+        n_intervals: Number of equal steps. Also the number of returned values.
+        sampling_rate: Sampling rate of the synchroniser in samples per second.
+        tol_samples: Allowed deviation of one step from a whole number of
+            samples, in samples.
+
+    Returns:
+        The step ends in microseconds, from one step up to ``length_us``.
+
+    Raises:
+        ValueError: If one step is shorter than one sample, or if one step is
+            not a whole number of samples. In the second case the message
+            names the nearest valid ``n_intervals``.
     """
     Ts_us = (1.0 / sampling_rate) * 1e6  # sample period in microseconds
     n_points = n_intervals + 1  # Number of points implied by "number of spacings"
@@ -43,8 +61,24 @@ def linspace_discrete_by_intervals(
 
 def generate_sequence(params: dict[str, Any]) -> dict[str, Any]:
     """
-    Interace function to be called when this module
-    is imported into the running python instance.
+    Write the Rabi pulse sequence; entry point called by QuPyt.
+
+    QuPyt loads this module from ``ps_path`` and calls this function with the
+    ``pulse_sequence`` section of the measurement configuration.
+
+    Args:
+        params: Pulse sequence parameters. Required keys: ``max_mw_duration``,
+            ``number_measurements``, ``laser_duration``, ``AWG_frequency``,
+            ``sampling_rate``. Optional keys with defaults: ``MW_amplitude``
+            (1.0), ``AOM_frequency`` (250e6), ``readout_offset`` (1.0),
+            ``laser_mw_offset`` (0.5), ``mw_laser_offset`` (0.5). See
+            :func:`gen_rabi` for units.
+
+    Returns:
+        An empty dict: this sequence changes no other measurement parameters.
+
+    Raises:
+        ValueError: If the parameters are invalid. See :func:`gen_rabi`.
     """
     return gen_rabi(
         float(params.get("max_mw_duration")),
@@ -73,10 +107,45 @@ def gen_rabi(
     mw_laser_offset: float,
 ) -> dict:
     """
-    Implementation of the Rabi pulsesequence.
-    Will compute the optimal parameters for Rabi
-    pulse sequence.
+    Write the Rabi pulse sequence to ``sequence_0.yaml`` in the sequence directory.
+
+    Play order: ``wait_loop``, ``start_block``, ``wait_loop``, then one
+    measurement block per MW duration. Every block has two halves of equal
+    length. Each half has an initialization laser and a readout laser; each
+    half of a measurement block also has a READ trigger. Only the first half
+    of a measurement block has the MW pulse. ``start_block`` also has the
+    START trigger.
+
+    Args:
+        max_mw_duration: Longest MW pulse in microseconds.
+        number_measurements: Number of readings the sensor records. Must be
+            even: 2 readings per MW duration.
+        laser_duration: Length of each laser pulse in microseconds.
+        AWG_frequency: Frequency of the MW pulse in Hz.
+        sampling_rate: Sampling rate of the synchroniser in samples per second.
+        MW_amplitude: Amplitude of the MW pulse. Full scale is 1.0.
+        AOM_frequency: Frequency of the laser pulse signal in Hz.
+        readout_offset: Time from the start of the readout laser to the READ
+            trigger in microseconds.
+        laser_mw_offset: Gap from the end of the initialization laser to the
+            MW pulse in microseconds.
+        mw_laser_offset: Gap from the end of the MW pulse to the readout laser
+            in microseconds.
+
+    Returns:
+        An empty dict: this sequence changes no other measurement parameters.
+
+    Raises:
+        ValueError: If ``number_measurements`` is odd or below 2, or if the
+            MW durations do not fit the sampling grid.
     """
+
+    # Every measurement block records 2 readings, one per half.
+    if number_measurements < 2 or number_measurements % 2:
+        raise ValueError(
+            "number_measurements must be an even number of at least 2 "
+            f"(2 readings per MW duration), got {number_measurements}."
+        )
 
     # Readout and extra timing
     buffer_time = 0.5  # between lasers + laser_mw_offset and mw_laser_offset
@@ -91,8 +160,9 @@ def gen_rabi(
     )
     total_time = 2 * time_half
 
+    mw_duration_count: int = number_measurements // 2
     mw_durations = linspace_discrete_by_intervals(
-        max_mw_duration, int(number_measurements / 2), sampling_rate
+        max_mw_duration, mw_duration_count, sampling_rate
     )
 
     rabi = YamlSequence(duration=total_time)
@@ -101,12 +171,19 @@ def gen_rabi(
         "START",
         0.1,  # Starting time of the pulse.
         read_trigger_duration,  # Pulse duration.
-        # This pulse appears in two sequence blocks.
+        # This pulse appears only in start_block.
         sequence_blocks=["start_block"],
     )
 
     def add_laser_pulses(mw_duration: float, sequence_blocks: list[str]) -> None:
-        """Add the initialization and readout laser of both halves to the given blocks."""
+        """
+        Add the initialization and readout laser of both halves to the given blocks.
+
+        Args:
+            mw_duration: MW pulse length in microseconds. Sets the start of the
+                readout laser.
+            sequence_blocks: Names of the blocks that get the laser pulses.
+        """
         for j in range(2):
             rabi.add_pulse(  # initialization laser
                 "LASER",
