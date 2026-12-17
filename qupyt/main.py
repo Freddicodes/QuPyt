@@ -10,7 +10,7 @@ import time
 import traceback
 from datetime import date
 from pathlib import Path
-from queue import Queue
+from queue import Empty, Queue
 from time import sleep
 from typing import Any
 
@@ -36,30 +36,30 @@ from qupyt.utils.log_format import PaddedFormatter
 
 logger = logging.getLogger(__name__)
 
-qupyt_logo_text = """                                                                                                        
-                                                                                                         
-     QQQQQQQQQ                       PPPPPPPPPPPPPPPPP                                     tttt          
-   QQ:::::::::QQ                     P::::::::::::::::P                                 ttt:::t          
- QQ:::::::::::::QQ                   P::::::PPPPPP:::::P                                t:::::t          
-Q:::::::QQQ:::::::Q                  PP:::::P     P:::::P                               t:::::t          
-Q::::::O   Q::::::Quuuuuu    uuuuuu    P::::P     P:::::Pyyyyyyy           yyyyyyyttttttt:::::ttttttt    
-Q:::::O     Q:::::Qu::::u    u::::u    P::::P     P:::::P y:::::y         y:::::y t:::::::::::::::::t    
-Q:::::O     Q:::::Qu::::u    u::::u    P::::PPPPPP:::::P   y:::::y       y:::::y  t:::::::::::::::::t    
-Q:::::O     Q:::::Qu::::u    u::::u    P:::::::::::::PP     y:::::y     y:::::y   tttttt:::::::tttttt    
-Q:::::O     Q:::::Qu::::u    u::::u    P::::PPPPPPPPP        y:::::y   y:::::y          t:::::t          
-Q:::::O     Q:::::Qu::::u    u::::u    P::::P                 y:::::y y:::::y           t:::::t          
-Q:::::O  QQQQ:::::Qu::::u    u::::u    P::::P                  y:::::y:::::y            t:::::t          
+qupyt_logo_text = """
+
+     QQQQQQQQQ                       PPPPPPPPPPPPPPPPP                                     tttt
+   QQ:::::::::QQ                     P::::::::::::::::P                                 ttt:::t
+ QQ:::::::::::::QQ                   P::::::PPPPPP:::::P                                t:::::t
+Q:::::::QQQ:::::::Q                  PP:::::P     P:::::P                               t:::::t
+Q::::::O   Q::::::Quuuuuu    uuuuuu    P::::P     P:::::Pyyyyyyy           yyyyyyyttttttt:::::ttttttt
+Q:::::O     Q:::::Qu::::u    u::::u    P::::P     P:::::P y:::::y         y:::::y t:::::::::::::::::t
+Q:::::O     Q:::::Qu::::u    u::::u    P::::PPPPPP:::::P   y:::::y       y:::::y  t:::::::::::::::::t
+Q:::::O     Q:::::Qu::::u    u::::u    P:::::::::::::PP     y:::::y     y:::::y   tttttt:::::::tttttt
+Q:::::O     Q:::::Qu::::u    u::::u    P::::PPPPPPPPP        y:::::y   y:::::y          t:::::t
+Q:::::O     Q:::::Qu::::u    u::::u    P::::P                 y:::::y y:::::y           t:::::t
+Q:::::O  QQQQ:::::Qu::::u    u::::u    P::::P                  y:::::y:::::y            t:::::t
 Q::::::O Q::::::::Qu:::::uuuu:::::u    P::::P                   y:::::::::y             t:::::t    tttttt
 Q:::::::QQ::::::::Qu:::::::::::::::uuPP::::::PP                  y:::::::y              t::::::tttt:::::t
  QQ::::::::::::::Q  u:::::::::::::::uP::::::::P                   y:::::y               tt::::::::::::::t
    QQ:::::::::::Q    uu::::::::uu:::uP::::::::P                  y:::::y                  tt:::::::::::tt
-     QQQQQQQQ::::QQ    uuuuuuuu  uuuuPPPPPPPPPP                 y:::::y                     ttttttttttt  
-             Q:::::Q                                           y:::::y                                   
-              QQQQQQ                                          y:::::y                                    
-                                                             y:::::y                                     
-                                                            y:::::y                                      
-                                                           yyyyyyy                                       
-                                                                                                         
+     QQQQQQQQ::::QQ    uuuuuuuu  uuuuPPPPPPPPPP                 y:::::y                     ttttttttttt
+             Q:::::Q                                           y:::::y
+              QQQQQQ                                          y:::::y
+                                                             y:::::y
+                                                            y:::::y
+                                                           yyyyyyy
+
 """
 
 
@@ -88,7 +88,6 @@ def _configure_logging(settings: Settings) -> None:
 
 
 queue: Queue[str]
-event_thread: threading.Event
 stop: threading.Event
 
 
@@ -210,20 +209,18 @@ def parse_input() -> None:
     static_devices = DeviceHandler({})
     dynamic_devices = DynamicDeviceHandler({}, number_dynamic_steps=1)
     while not stop.is_set():
-        if queue.empty():
+        try:
+            instruction_file = queue.get(timeout=0.5)
+        except Empty:
             static_devices.update_devices({})
             dynamic_devices.update_devices({})
             _set_ready()
-            event_thread.wait(timeout=0.5)
-            event_thread.clear()
             continue
         running_file = None
         success_status = "failed"
         try:
             _set_busy()
 
-            # This is the only consumer, so the queue is not empty here
-            instruction_file = queue.get()
             instruction_path = Path(instruction_file)
             if not instruction_path.exists():
                 # Already processed (duplicate event) or removed; skip
@@ -333,50 +330,45 @@ class WaitingRoomEventHandler(PatternMatchingEventHandler):
         Handle the event when a monitored file is closed.
 
         This method is called when a file matching the specified patterns is closed.
-        It puts the file path in a queue and triggers the event thread.
+        It puts the file path in the queue.
 
         Args:
             event (FileClosedEvent): The event object containing information about the closed file.
         """
         queue.put(event.src_path)
-        event_thread.set()
 
     def _on_modified(self, event: FileModifiedEvent) -> None:
         """
         Handle the event when a monitored file is modified.
 
         This method is called when a file matching the specified patterns is modified.
-        It puts the file path in a queue, waits briefly, and triggers the event thread.
+        It puts the file path in the queue.
 
         Args:
             event (FileModifiedEvent): The event object containing information about the modified file.
         """
         queue.put(event.src_path)
-        sleep(0.1)
-        event_thread.set()
 
     def _on_created(self, event: FileSystemEvent) -> None:
         """
         Handle the event when a monitored file is created.
 
         This method is called when a file matching the specified patterns is created.
-        It puts the file path in a queue, waits briefly, and triggers the event thread.
+        It puts the file path in the queue.
 
         Args:
             event: The event object containing information about the modified file.
         """
         queue.put(event.src_path)
-        sleep(0.1)
-        event_thread.set()
 
     def _on_moved(self, event: FileSystemEvent) -> None:
         """
         Handle the event when a monitored file is moved.
 
         This method is called when a file matching the specified patterns is moved.
-        It puts the destination path in a queue if it is a YAML file (e.g. an atomic
-        write renaming ``job.tmp`` to ``job.yaml``), waits briefly, and triggers the
-        event thread. Moves away from a YAML name (e.g. to ``*_running_*``) are ignored.
+        It puts the destination path in the queue if it is a YAML file (e.g. an atomic
+        write renaming ``job.tmp`` to ``job.yaml``). Moves away from a YAML name
+        (e.g. to ``*_running_*``) are ignored.
 
         Args:
             event: The event object containing information about the moved file.
@@ -384,8 +376,6 @@ class WaitingRoomEventHandler(PatternMatchingEventHandler):
         if Path(event.dest_path).suffix != ".yaml":
             return
         queue.put(event.dest_path)
-        sleep(0.1)
-        event_thread.set()
 
 
 def _get_observer_event_hanlder() -> WaitingRoomEventHandler:
@@ -447,12 +437,9 @@ def main() -> None:
     make_userdirs()
     _configure_logging(settings)
     print_to_console_and_log(f"Welcome to\n{qupyt_logo_text}")
-    exit(2)
     print_to_console_and_log(
         f"Waiting for changes in: {str(settings.waiting_room_dir.absolute())}"
     )
-    global event_thread
-    event_thread = threading.Event()
     global stop
     stop = threading.Event()
     global queue
