@@ -190,7 +190,9 @@ def _ensure_same_values_for_loop_and_data(params: dict[str, Any]) -> None:
     data_value = int(data_config["dynamic_steps"])
     if loop_value != data_value:
         raise ValueError(
-            f"dynamic_steps ({loop_value}) does not match data.dynamic_steps ({data_value})"
+            f"dynamic_steps ({loop_value}) does not match data.dynamic_steps ({
+                data_value
+            })"
         )
 
     # Optional on both sides: run_measurement and Data default to 1
@@ -198,7 +200,9 @@ def _ensure_same_values_for_loop_and_data(params: dict[str, Any]) -> None:
     data_value = int(data_config.get("ps_steps", 1))
     if loop_value != data_value:
         raise ValueError(
-            f"pulse_sequence_steps ({loop_value}) does not match data.ps_steps ({data_value})"
+            f"pulse_sequence_steps ({loop_value}) does not match data.ps_steps ({
+                data_value
+            })"
         )
 
 
@@ -422,8 +426,17 @@ def print_to_console_and_log(msg: str) -> None:
     """
     Print a message to the console (sys.stdout) and the log at level 'INFO'.
     """
-    print(msg, flush=True)
     logger.info(msg)
+
+    # only log to console extra if not done by logger
+    for handler in logging.root.handlers:
+        # print(handler, type(handler))
+        if (
+            isinstance(handler, logging.StreamHandler)
+            and not isinstance(handler, logging.FileHandler)
+            and handler.level > logging.INFO
+        ):
+            print(msg, flush=True)
 
 
 def main() -> None:
@@ -434,6 +447,7 @@ def main() -> None:
     make_userdirs()
     _configure_logging(settings)
     print_to_console_and_log(f"Welcome to\n{qupyt_logo_text}")
+    exit(2)
     print_to_console_and_log(
         f"Waiting for changes in: {str(settings.waiting_room_dir.absolute())}"
     )
