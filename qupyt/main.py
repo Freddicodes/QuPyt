@@ -65,21 +65,24 @@ Q:::::::QQ::::::::Qu:::::::::::::::uuPP::::::PP                  y:::::::y      
 
 def _configure_logging(settings: Settings) -> None:
     logfile = settings.log_dir / f"log_{date.today()}.log"
-    # The file gets everything.
+
+    # Set settings for log file output
     file_handler = logging.FileHandler(logfile, encoding="utf-8")
-    file_handler.setLevel(logging.DEBUG)
-    # The console gets warnings and above; with --verbose, everything at log_level.
+    if settings.log_level_file:
+        file_handler.setLevel(settings.log_level_file)
+
+    # Set settings for log console output
     console_handler = logging.StreamHandler()
-    if settings.log_to_console:
-        console_handler.setLevel(settings.log_level)
-    else:
-        console_handler.setLevel(logging.WARNING)
+    if settings.log_level_console:
+        console_handler.setLevel(settings.log_level_console)
+
     formatter = PaddedFormatter(
         "%(levelname)-8s %(asctime)s %(name)s: %(message)s",
         datefmt="%Y/%m/%d %I:%M:%S %p",
     )
     for handler in (file_handler, console_handler):
         handler.setFormatter(formatter)
+
     logging.basicConfig(
         handlers=[file_handler, console_handler],
         level=logging.DEBUG,

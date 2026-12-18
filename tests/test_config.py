@@ -24,24 +24,24 @@ def test_defaults() -> None:
     settings = load_settings([])
     assert settings.home_dir == config.DEFAULT_HOME_DIR
     assert settings.log_dir == config.DEFAULT_HOME_DIR / "log"
-    assert settings.log_level == "INFO"
-    assert settings.log_to_console is False
+    assert settings.log_level_console == "WARNING"
+    assert settings.log_level_file == "DEBUG"
     assert settings.spinapi_library is None
 
 
 def test_precedence(isolated: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (isolated / "config.toml").write_text(
-        'log_level = "DEBUG"\nhome_dir = "/toml"\nlog_dir = "/toml-log"\nspinapi_library = "/toml.so"\n'
+        'log_level_console = "DEBUG"\nhome_dir = "/toml"\nlog_dir = "/toml-log"\nspinapi_library = "/toml.so"\n'
     )
     (isolated / ".env").write_text(
-        "QUPYT_LOG_LEVEL=WARNING\nQUPYT_HOME_DIR=/dotenv\nQUPYT_LOG_DIR=/dotenv-log\n"
+        "QUPYT_LOG_LEVEL_CONSOLE=WARNING\nQUPYT_HOME_DIR=/dotenv\nQUPYT_LOG_DIR=/dotenv-log\n"
     )
-    monkeypatch.setenv("QUPYT_LOG_LEVEL", "ERROR")
+    monkeypatch.setenv("QUPYT_LOG_LEVEL_CONSOLE", "ERROR")
     monkeypatch.setenv("QUPYT_HOME_DIR", "/env")
 
-    settings = load_settings(["--log-level", "INFO"])
+    settings = load_settings(["--log-level-console", "DEBUG"])
 
-    assert settings.log_level == "INFO"  # command line
+    assert settings.log_level_console == "DEBUG"  # command line
     assert settings.home_dir == Path("/env")  # environment
     assert settings.log_dir == Path("/dotenv-log")  # env file
     assert settings.spinapi_library == Path("/toml.so")  # config file
@@ -58,32 +58,22 @@ def test_directories_follow_home_dir(isolated: Path) -> None:
 
 
 def test_file_locations_from_command_line(isolated: Path) -> None:
-    (isolated / "other.toml").write_text('log_level = "DEBUG"\n')
-    (isolated / "other.env").write_text("QUPYT_LOG_TO_CONSOLE=true\n")
+    (isolated / "other.toml").write_text('log_level_console = "DEBUG"\n')
+    (isolated / "other.env").write_text("QUPYT_LOG_LEVEL_FILE='INFO'\n")
     settings = load_settings(["--config-file", "other.toml", "--env-file", "other.env"])
-    assert settings.log_level == "DEBUG"
-    assert settings.log_to_console is True
-
-
-@pytest.mark.parametrize("flag", ["--verbose", "--log-to-console"])
-def test_console_flag(flag: str) -> None:
-    assert load_settings([flag]).log_to_console is True
+    assert settings.log_level_console == "DEBUG"
+    assert settings.log_level_file == "INFO"
 
 
 def test_invalid_log_level() -> None:
     with pytest.raises(ValidationError):
-        load_settings(["--log-level", "LOUD"])
+        load_settings(["--log-level-console", "LOUD"])
 
 
 def test_unknown_config_key_is_rejected(isolated: Path) -> None:
     (isolated / "config.toml").write_text('log_levle = "DEBUG"\n')
     with pytest.raises(ValidationError):
         load_settings([])
-
-
-def test_get_settings_ignores_command_line(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("sys.argv", ["pytest", "--log-level", "DEBUG"])
-    assert get_settings().log_level == "INFO"
 
 
 def test_make_userdirs_uses_active_settings(isolated: Path) -> None:

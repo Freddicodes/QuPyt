@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import (
     BaseSettings,
     CliSettingsSource,
@@ -42,8 +42,7 @@ class Settings(BaseSettings):
         cli_prog_name="qupyt",
         cli_kebab_case=True,
         cli_implicit_flags=True,
-        # --verbose is the flag of earlier QuPyt versions.
-        cli_shortcuts={"log-to-console": "verbose"},
+        populate_by_name=True,
     )
 
     config_file: Path = Field(
@@ -61,12 +60,25 @@ class Settings(BaseSettings):
         DEFAULT_HOME_DIR / "waiting_room",
         description="Default: <home-dir>/waiting_room.",
     )
-    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(
-        "INFO", description="Console level with --log-to-console."
+    log_level_console: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(
+        default="WARNING",
+        validation_alias=AliasChoices(
+            "log_level_console",
+            "QUPYT_LOG_LEVEL_CONSOLE",
+            "log-level-console",
+            "llc",
+        ),
+        description="Console level with --log-level-console.",
     )
-    log_to_console: bool = Field(
-        False,
-        description="Print messages at log_level to the console, not only warnings.",
+    log_level_file: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(
+        default="INFO",
+        validation_alias=AliasChoices(
+            "log_level_file",
+            "QUPYT_LOG_LEVEL_FILE",
+            "log-level-file",
+            "llf",
+        ),
+        description="Logfile level with --log-level-file.",
     )
     spinapi_library: Path | None = Field(
         None, description="Path of the SpinCore SpinAPI library (PulseBlaster)."
@@ -132,7 +144,7 @@ def load_settings(argv: list[str] | None = None) -> Settings:
     if argv is None:
         argv = sys.argv[1:]
 
-    # First pass without files: find out which env file and config file to read.
+    # First pass without files: find out which env file and config file to read
     locations = Settings(
         _cli_settings_source=CliSettingsSource(Settings, cli_parse_args=argv)
     )

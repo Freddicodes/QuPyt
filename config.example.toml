@@ -23,10 +23,10 @@
 # waiting_room_dir = "~/.qupyt/waiting_room"
 
 # One of DEBUG, INFO, WARNING, ERROR.
-# log_level = "INFO"
+# log_level_console = "WARNING"
 
-# Also print log messages to the console (same as qupyt --verbose).
-# log_to_console = false
+# One of DEBUG, INFO, WARNING, ERROR.
+# log_level_file = "DEBUG"
 
 # SpinCore SpinAPI library for the PulseBlaster. Only needed if it is not
 # found automatically, e.g.:
